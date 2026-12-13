@@ -9,7 +9,9 @@
         "dev": "node --watch server.js",
         "test": "node --test",
         "test:coverage": "node --test --experimental-test-coverage",
-        "seed:articles": "node src/seeds/seedArticles.js"
+        "seed:articles": "node src/seeds/seedArticles.js",
+        "seed:benchmark": "node src/seeds/seedBenchmarkArticles.js",
+        "start:benchmark": "node --expose-gc server.js"
     },
     "license": "ISC",
     "dependencies": {

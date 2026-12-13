@@ -1,5 +1,7 @@
 import { Router } from "express";
 
+import { getDatabaseBenchmark } from "../controllers/articleBenchmarkController.js";
+
 import {
     renderDatabaseArticles,
     renderDatabaseArticleById,
@@ -101,6 +103,15 @@ router.get("/api/analytics/authors", getDatabaseAuthorAnalytics);
 router.get("/api/analytics/content", getDatabaseContentAnalytics);
 
 router.get("/api/analytics/dashboard", getDatabaseDashboardAnalytics);
+
+// PERFORMANCE BENCHMARK
+
+router.get(
+    "/api/benchmark",
+    requireDatabaseAuth,
+    requireDatabaseAdmin,
+    getDatabaseBenchmark,
+);
 
 // READ API
 
