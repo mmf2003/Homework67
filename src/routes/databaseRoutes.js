@@ -28,6 +28,14 @@ import {
 } from "../controllers/articleExportController.js";
 
 import {
+    getDatabaseAnalyticsSummary,
+    getDatabaseCategoryAnalytics,
+    getDatabaseAuthorAnalytics,
+    getDatabaseContentAnalytics,
+    getDatabaseDashboardAnalytics,
+} from "../controllers/articleAnalyticsController.js";
+
+import {
     requireDatabaseAuth,
     requireDatabaseAdmin,
     requireDatabaseJson,
@@ -77,6 +85,18 @@ router.get("/api/cursor/count", countDatabaseArticles);
 router.get("/api/cursor/export/csv", exportArticlesCsv);
 
 router.get("/api/cursor/export/json", exportArticlesJson);
+
+// ANALYTICS API
+
+router.get("/api/analytics/summary", getDatabaseAnalyticsSummary);
+
+router.get("/api/analytics/categories", getDatabaseCategoryAnalytics);
+
+router.get("/api/analytics/authors", getDatabaseAuthorAnalytics);
+
+router.get("/api/analytics/content", getDatabaseContentAnalytics);
+
+router.get("/api/analytics/dashboard", getDatabaseDashboardAnalytics);
 
 // READ API
 
