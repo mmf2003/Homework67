@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <title>Database Error | Node Dashboard</title>
+
+        <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+        <link rel="stylesheet" href="/css/style.css" />
+        <link rel="stylesheet" href="/css/profile.css" />
+        <link rel="stylesheet" href="/css/database.css" />
+    </head>
+
+    <body data-theme="<%= theme %>">
+        <%- include("partials/databaseHeader") %>
+
+        <main class="container database-page">
+            <section class="database-error">
+                <span class="database-error-code"> <%= status %> </span>
+
+                <h2>Database Error</h2>
+
+                <p><%= message %></p>
+
+                <a href="/database/articles" class="database-button">
+                    Back to MongoDB Articles
+                </a>
+            </section>
+        </main>
+    </body>
+</html>

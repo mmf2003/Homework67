@@ -1,0 +1,162 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+
+    title Users | Node Dashboard
+
+    link(rel="icon" href="/favicon.ico?v=2" type="image/x-icon")
+    link(rel="stylesheet" href="/css/style.css")
+    link(rel="stylesheet" href="/css/profile.css")
+    link(rel="stylesheet" href="/css/users.css")
+
+    script(src="/js/users.js" defer)
+
+  body(data-theme=theme)
+
+    header.header
+      .container.header-inner
+
+        h1 Node Dashboard
+
+        nav
+          a.active(href="/users") Users
+          a(href="/articles") Articles
+          a(href="/database/articles") MongoDB
+
+          if currentUser
+            a(href="/protected") Protected
+            a(href="/auth/profile") Profile
+
+            span.nav-username= currentUser.name
+            span.role-badge= currentUser.role.toUpperCase()
+
+            form.logout-form(action="/auth/logout" method="POST")
+              button.logout-button(type="submit") Logout
+
+          else
+            a(href="/auth/login") Login
+            a(href="/auth/register") Register
+
+          form.theme-form(action="/theme" method="POST")
+            input(type="hidden" name="redirectTo" value=currentPath)
+
+            if theme === "dark"
+              input(type="hidden" name="theme" value="light")
+              button.theme-toggle(type="submit") Light mode
+            else
+              input(type="hidden" name="theme" value="dark")
+              button.theme-toggle(type="submit") Dark mode
+
+    main.container
+
+      .page-heading
+        h2 Users
+        p Manage and explore user records.
+
+      if currentUser && currentUser.role === "admin"
+
+        section.user-management
+
+          .management-heading
+            div
+              h3 User Management
+              p Create, edit and delete user records.
+
+            span.role-badge ADMIN
+
+          form#user-form
+
+            input#user-id(type="hidden")
+
+            .user-form-grid
+
+              .user-form-field
+                label(for="user-name") Full name
+                input#user-name(
+                  type="text"
+                  placeholder="Enter full name"
+                  minlength="2"
+                  maxlength="100"
+                  required
+                )
+
+              .user-form-field
+                label(for="user-email") Email address
+                input#user-email(
+                  type="email"
+                  placeholder="user@example.com"
+                  maxlength="254"
+                  required
+                )
+
+              .user-form-field
+                label(for="user-role") Role
+
+                select#user-role(required)
+                  option(value="User") User
+                  option(value="Editor") Editor
+                  option(value="Administrator") Administrator
+
+            .user-form-actions
+              button#submit-user.management-button.primary-button(type="submit") Create User
+
+              button#cancel-edit.management-button.secondary-button(type="button" hidden) Cancel
+
+          #user-message.user-message(role="status" aria-live="polite" hidden)
+
+      .card
+
+        .card-heading
+          h3 All Users
+          span.badge #{users.length} users
+
+        .table-wrapper
+
+          table.users-table
+
+            thead
+              tr
+                th Name
+                th Email
+                th Role
+                th Actions
+
+            tbody
+
+              each user in users
+
+                tr
+                  td= user.name
+                  td= user.email
+
+                  td
+                    span.role-badge= user.role
+
+                  td
+                    .user-table-actions
+
+                      a.button-link(href=`/users/${user.id}`) View Profile
+
+                      if currentUser && currentUser.role === "admin"
+
+                        button.management-button.edit-button(
+                          type="button"
+                          data-action="edit"
+                          data-id=user.id
+                          data-name=user.name
+                          data-email=user.email
+                          data-role=user.role
+                        ) Edit
+
+                        button.management-button.delete-button(
+                          type="button"
+                          data-action="delete"
+                          data-id=user.id
+                        ) Delete
+
+              else
+
+                tr
+                  td(colspan="4") No users found.

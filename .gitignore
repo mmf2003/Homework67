@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Test coverage
+coverage/
+coverage-report.txt
+test-errors.txt
+
+# Logs
+*.log
+
+# Temporary files
+*cookies.txt
+
+# Operating system
+.DS_Store
+Thumbs.db

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <title>MongoDB Administration</title>
+
+        <link rel="stylesheet" href="/css/style.css" />
+        <link rel="stylesheet" href="/css/profile.css" />
+        <link rel="stylesheet" href="/css/database.css" />
+        <link rel="stylesheet" href="/css/databaseAdmin.css" />
+
+        <script src="/js/databaseAdmin.js" defer></script>
+    </head>
+
+    <body data-theme="<%= theme %>">
+        <%- include("partials/databaseHeader") %>
+
+        <main class="container admin-page">
+            <section class="admin-hero">
+                <span class="admin-badge"> Administrator Access </span>
+
+                <h1>MongoDB Administration</h1>
+
+                <p>
+                    Create, update, replace and delete articles stored in
+                    MongoDB Atlas.
+                </p>
+
+                <a
+                    href="/database/articles"
+                    class="admin-btn admin-btn-secondary"
+                >
+                    View Public Articles
+                </a>
+            </section>
+
+            <section class="admin-stats">
+                <div class="admin-stat">
+                    <span>Total Articles</span>
+                    <strong id="totalArticles">0</strong>
+                </div>
+
+                <div class="admin-stat">
+                    <span>Selected Articles</span>
+                    <strong id="selectedCount">0</strong>
+                </div>
+
+                <div class="admin-stat">
+                    <span>CRUD Operations</span>
+                    <strong>7</strong>
+                </div>
+
+                <div class="admin-stat">
+                    <span>Database Status</span>
+                    <strong id="databaseStatus"> Loading... </strong>
+                </div>
+            </section>
+
+            <div
+                id="notification"
+                class="admin-notification"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></div>
+
+            <section class="admin-panel">
+                <div class="admin-panel-header">
+                    <div>
+                        <h2>Article Management</h2>
+                        <p>Manage MongoDB documents.</p>
+                    </div>
+
+                    <button
+                        id="refreshBtn"
+                        class="admin-btn admin-btn-secondary"
+                        type="button"
+                    >
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="admin-toolbar">
+                    <button
+                        id="createBtn"
+                        class="admin-btn admin-btn-success"
+                        type="button"
+                    >
+                        + Create Article
+                    </button>
+
+                    <button
+                        id="bulkCreateBtn"
+                        class="admin-btn admin-btn-primary"
+                        type="button"
+                    >
+                        Bulk Create
+                    </button>
+
+                    <button
+                        id="bulkUpdateBtn"
+                        class="admin-btn admin-btn-warning"
+                        type="button"
+                        disabled
+                    >
+                        Bulk Update
+                    </button>
+
+                    <button
+                        id="bulkDeleteBtn"
+                        class="admin-btn admin-btn-danger"
+                        type="button"
+                        disabled
+                    >
+                        Bulk Delete
+                    </button>
+                </div>
+
+                <form id="searchForm" class="admin-search">
+                    <input
+                        id="searchInput"
+                        type="search"
+                        placeholder="Search articles..."
+                        aria-label="Search articles"
+                        maxlength="100"
+                    />
+
+                    <button class="admin-btn admin-btn-primary" type="submit">
+                        Search
+                    </button>
+
+                    <button
+                        id="resetSearchBtn"
+                        class="admin-btn admin-btn-secondary"
+                        type="button"
+                    >
+                        Reset
+                    </button>
+                </form>
+
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <input
+                                        id="selectAll"
+                                        type="checkbox"
+                                        aria-label="Select all articles on this page"
+                                    />
+                                </th>
+
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Category</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="articlesTableBody">
+                            <tr>
+                                <td colspan="6">Loading articles...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="admin-pagination">
+                    <button
+                        id="previousPageBtn"
+                        class="admin-btn admin-btn-secondary"
+                        type="button"
+                        disabled
+                    >
+                        Previous
+                    </button>
+
+                    <span id="pageInfo"> Page 1 of 1 </span>
+
+                    <button
+                        id="nextPageBtn"
+                        class="admin-btn admin-btn-secondary"
+                        type="button"
+                        disabled
+                    >
+                        Next
+                    </button>
+                </div>
+            </section>
+
+            <!-- CREATE / UPDATE / REPLACE MODAL -->
+
+            <dialog id="articleDialog" class="admin-dialog">
+                <form id="articleForm">
+                    <div class="admin-dialog-header">
+                        <h2 id="articleDialogTitle">Create Article</h2>
+
+                        <button
+                            class="admin-close"
+                            type="button"
+                            data-close="articleDialog"
+                            aria-label="Close dialog"
+                        >
+                            &times;
+                        </button>
+                    </div>
+
+                    <div class="admin-form-grid">
+                        <div class="admin-field">
+                            <label for="articleId"> Article ID </label>
+
+                            <input
+                                id="articleId"
+                                type="number"
+                                min="1"
+                                max="9007199254740991"
+                                step="1"
+                                required
+                            />
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="articleCategory"> Category </label>
+
+                            <input
+                                id="articleCategory"
+                                type="text"
+                                minlength="2"
+                                maxlength="100"
+                                required
+                            />
+                        </div>
+
+                        <div class="admin-field admin-full-width">
+                            <label for="articleTitle"> Title </label>
+
+                            <input
+                                id="articleTitle"
+                                type="text"
+                                minlength="3"
+                                maxlength="200"
+                                required
+                            />
+                        </div>
+
+                        <div class="admin-field admin-full-width">
+                            <label for="articleAuthor"> Author </label>
+
+                            <input
+                                id="articleAuthor"
+                                type="text"
+                                minlength="2"
+                                maxlength="100"
+                                required
+                            />
+                        </div>
+
+                        <div class="admin-field admin-full-width">
+                            <label for="articleDescription">
+                                Description
+                            </label>
+
+                            <textarea
+                                id="articleDescription"
+                                rows="3"
+                                minlength="5"
+                                maxlength="500"
+                                required
+                            ></textarea>
+                        </div>
+
+                        <div class="admin-field admin-full-width">
+                            <label for="articleContent"> Content </label>
+
+                            <textarea
+                                id="articleContent"
+                                rows="6"
+                                minlength="10"
+                                maxlength="20000"
+                                required
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <p
+                        id="articleFormError"
+                        class="admin-form-error"
+                        role="alert"
+                    ></p>
+
+                    <div class="admin-dialog-footer">
+                        <button
+                            class="admin-btn admin-btn-secondary"
+                            type="button"
+                            data-close="articleDialog"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            id="saveArticleBtn"
+                            class="admin-btn admin-btn-success"
+                            type="submit"
+                        >
+                            Save Article
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+
+            <!-- BULK CREATE / UPDATE MODAL -->
+
+            <dialog id="bulkDialog" class="admin-dialog">
+                <form id="bulkForm">
+                    <div class="admin-dialog-header">
+                        <h2 id="bulkDialogTitle">Bulk Operation</h2>
+
+                        <button
+                            class="admin-close"
+                            type="button"
+                            data-close="bulkDialog"
+                            aria-label="Close dialog"
+                        >
+                            &times;
+                        </button>
+                    </div>
+
+                    <p id="bulkDescription"></p>
+
+                    <div class="admin-field">
+                        <label for="bulkJson"> JSON Request Body </label>
+
+                        <textarea
+                            id="bulkJson"
+                            rows="16"
+                            spellcheck="false"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <p
+                        id="bulkFormError"
+                        class="admin-form-error"
+                        role="alert"
+                    ></p>
+
+                    <div class="admin-dialog-footer">
+                        <button
+                            class="admin-btn admin-btn-secondary"
+                            type="button"
+                            data-close="bulkDialog"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            class="admin-btn admin-btn-primary"
+                            type="submit"
+                        >
+                            Execute Operation
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+
+            <!-- DELETE CONFIRMATION MODAL -->
+
+            <dialog id="deleteDialog" class="admin-dialog">
+                <form id="deleteForm">
+                    <div class="admin-dialog-header">
+                        <h2>Confirm Deletion</h2>
+
+                        <button
+                            class="admin-close"
+                            type="button"
+                            data-close="deleteDialog"
+                            aria-label="Close dialog"
+                        >
+                            &times;
+                        </button>
+                    </div>
+
+                    <div class="admin-delete-warning">
+                        <strong>Warning!</strong>
+
+                        <p id="deleteDescription"></p>
+
+                        <p>
+                            This operation permanently deletes documents from
+                            MongoDB.
+                        </p>
+                    </div>
+
+                    <p
+                        id="deleteFormError"
+                        class="admin-form-error"
+                        role="alert"
+                    ></p>
+
+                    <div class="admin-dialog-footer">
+                        <button
+                            class="admin-btn admin-btn-secondary"
+                            type="button"
+                            data-close="deleteDialog"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            class="admin-btn admin-btn-danger"
+                            type="submit"
+                        >
+                            Confirm Delete
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+
+            <footer class="admin-footer">
+                Powered by Express.js, Mongoose & MongoDB Atlas
+            </footer>
+        </main>
+    </body>
+</html>

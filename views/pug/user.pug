@@ -1,0 +1,73 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+
+    title= user.name + " | Node Dashboard"
+
+    link(rel="icon" href="/favicon.ico?v=2" type="image/x-icon")
+    link(rel="stylesheet" href="/css/style.css")
+    link(rel="stylesheet" href="/css/profile.css")
+
+  body(data-theme=theme)
+
+    header.header
+      .container.header-inner
+
+        h1 Node Dashboard
+
+        nav
+          a.active(href="/users") Users
+          a(href="/articles") Articles
+          a(href="/database/articles") MongoDB
+
+          if currentUser
+            a(href="/protected") Protected
+            a(href="/auth/profile") Profile
+
+            span.nav-username= currentUser.name
+            span.role-badge= currentUser.role.toUpperCase()
+
+            form.logout-form(action="/auth/logout" method="POST")
+              button.logout-button(type="submit") Logout
+
+          else
+            a(href="/auth/login") Login
+            a(href="/auth/register") Register
+
+          form.theme-form(action="/theme" method="POST")
+            input(type="hidden" name="redirectTo" value=currentPath)
+
+            if theme === "dark"
+              input(type="hidden" name="theme" value="light")
+              button.theme-toggle(type="submit") Light mode
+            else
+              input(type="hidden" name="theme" value="dark")
+              button.theme-toggle(type="submit") Dark mode
+
+    main.container
+
+      a.back-link(href="/users") Back to Users
+
+      .profile-card
+
+        .avatar= user.name.charAt(0).toUpperCase()
+
+        h2= user.name
+
+        span.role-badge= user.role
+
+        .profile-details
+
+          .detail-row
+            span User ID
+            strong= user.id
+
+          .detail-row
+            span Email
+            strong= user.email
+
+          .detail-row
+            span Role
+            strong= user.role

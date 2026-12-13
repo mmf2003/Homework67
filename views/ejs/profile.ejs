@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %> | Node Dashboard</title>
+
+    <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+<body data-theme="<%= theme %>">
+
+    <header class="header">
+        <div class="container header-inner">
+
+            <h1>Node Dashboard</h1>
+
+            <nav>
+                <a href="/users">Users</a>
+                <a href="/articles">Articles</a>
+                <a href="/database/articles">MongoDB</a>
+                <a href="/protected">Protected</a>
+                <a href="/auth/profile" class="active">Profile</a>
+
+                <span class="nav-username">
+                    <%= currentUser.name %>
+                </span>
+
+                <span class="role-badge">
+                    <%= currentUser.role.toUpperCase() %>
+                </span>
+
+                <form class="logout-form" action="/auth/logout" method="POST">
+                    <button class="logout-button" type="submit">
+                        Logout
+                    </button>
+                </form>
+
+                <form class="theme-form" action="/theme" method="POST">
+
+                    <input
+                        type="hidden"
+                        name="redirectTo"
+                        value="<%= currentPath %>"
+                    >
+
+                    <% if (theme === "dark") { %>
+
+                        <input type="hidden" name="theme" value="light">
+
+                        <button class="theme-toggle" type="submit">
+                            Light mode
+                        </button>
+
+                    <% } else { %>
+
+                        <input type="hidden" name="theme" value="dark">
+
+                        <button class="theme-toggle" type="submit">
+                            Dark mode
+                        </button>
+
+                    <% } %>
+
+                </form>
+
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <div class="page-heading">
+            <h2>My Profile</h2>
+            <p>View your account information and access level.</p>
+        </div>
+
+        <section class="account-card">
+
+            <div class="account-header">
+
+                <div class="account-avatar">
+                    <%= user.name.charAt(0).toUpperCase() %>
+                </div>
+
+                <div class="account-identity">
+
+                    <h2><%= user.name %></h2>
+
+                    <p><%= user.email %></p>
+
+                    <span class="account-role <%= user.role === 'admin' ? 'role-admin' : 'role-user' %>">
+                        <%= user.role.toUpperCase() %>
+                    </span>
+
+                </div>
+
+                <span class="account-status">
+                    Authenticated
+                </span>
+
+            </div>
+
+            <div class="account-details">
+
+                <h3>Account information</h3>
+
+                <div class="account-row">
+                    <span>Account ID</span>
+                    <strong><%= user.id %></strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Full name</span>
+                    <strong><%= user.name %></strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Email address</span>
+                    <strong><%= user.email %></strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Account role</span>
+                    <strong><%= user.role %></strong>
+                </div>
+
+                <div class="account-row">
+
+                    <span>Created at</span>
+
+                    <strong>
+                        <%= new Date(user.createdAt).toLocaleDateString("en-GB") %>
+                    </strong>
+
+                </div>
+
+                <div class="account-row">
+                    <span>Authentication</span>
+                    <strong>Passport.js / Session Cookie</strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Authentication strategy</span>
+                    <strong>Local Strategy</strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Session status</span>
+                    <strong>Active</strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Protected resource access</span>
+                    <strong>Granted</strong>
+                </div>
+
+                <div class="account-row">
+
+                    <span>Administrator access</span>
+
+                    <strong>
+                        <%= user.role === "admin" ? "Granted" : "Restricted" %>
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <% if (user.role === "admin") { %>
+
+                <div class="admin-notice">
+
+                    <h3>Administrator privileges</h3>
+
+                    <p>
+                        You have permission to create, update
+                        and delete users and articles.
+                        You can also access protected and
+                        administrator resources.
+                    </p>
+
+                </div>
+
+            <% } else { %>
+
+                <div class="user-notice">
+
+                    <h3>Standard user account</h3>
+
+                    <p>
+                        You can browse users, read articles,
+                        access your personal profile and
+                        protected resources.
+                    </p>
+
+                </div>
+
+            <% } %>
+
+            <div class="account-actions">
+
+                <a class="button-link" href="/users">
+                    View Users
+                </a>
+
+                <a class="button-link" href="/articles">
+                    View Articles
+                </a>
+
+                <a class="button-link" href="/protected">
+                    Protected Resource
+                </a>
+
+                <% if (user.role === "admin") { %>
+
+                    <a class="button-link" href="/auth/admin">
+                        Admin Resource
+                    </a>
+
+                <% } %>
+
+                <form class="logout-form" action="/auth/logout" method="POST">
+
+                    <button class="logout-button" type="submit">
+                        Sign out
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= article.title %> | Node Dashboard</title>
+
+    <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+<body data-theme="<%= theme %>">
+
+    <header class="header">
+        <div class="container header-inner">
+
+            <h1>Node Dashboard</h1>
+
+            <nav>
+                <a href="/users">Users</a>
+                <a href="/articles" class="active">Articles</a>
+                <a href="/database/articles">MongoDB</a>
+
+                <% if (currentUser) { %>
+
+                    <a href="/protected">Protected</a>
+                    <a href="/auth/profile">Profile</a>
+
+                    <span class="nav-username">
+                        <%= currentUser.name %>
+                    </span>
+
+                    <span class="role-badge">
+                        <%= currentUser.role.toUpperCase() %>
+                    </span>
+
+                    <form class="logout-form" action="/auth/logout" method="POST">
+                        <button class="logout-button" type="submit">
+                            Logout
+                        </button>
+                    </form>
+
+                <% } else { %>
+
+                    <a href="/auth/login">Login</a>
+                    <a href="/auth/register">Register</a>
+
+                <% } %>
+
+                <form class="theme-form" action="/theme" method="POST">
+
+                    <input
+                        type="hidden"
+                        name="redirectTo"
+                        value="<%= currentPath %>"
+                    >
+
+                    <% if (theme === "dark") { %>
+
+                        <input type="hidden" name="theme" value="light">
+
+                        <button class="theme-toggle" type="submit">
+                            Light mode
+                        </button>
+
+                    <% } else { %>
+
+                        <input type="hidden" name="theme" value="dark">
+
+                        <button class="theme-toggle" type="submit">
+                            Dark mode
+                        </button>
+
+                    <% } %>
+
+                </form>
+
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <a href="/articles" class="back-link">
+            Back to Articles
+        </a>
+
+        <article class="article-detail">
+
+            <span class="category-tag">
+                <%= article.category %>
+            </span>
+
+            <h1><%= article.title %></h1>
+
+            <p class="article-author">
+                Written by <%= article.author %>
+            </p>
+
+            <div class="article-content">
+                <p><%= article.content %></p>
+            </div>
+
+        </article>
+
+    </main>
+
+</body>
+</html>

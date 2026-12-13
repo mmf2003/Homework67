@@ -1,0 +1,945 @@
+/* ========================================
+   1. RESET
+======================================== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* ========================================
+   2. LIGHT THEME
+======================================== */
+
+:root {
+    --bg-primary: #f1f5f9;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #f8fafc;
+
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --header-bg: #0f172a;
+    --header-text: #ffffff;
+
+    --border-color: #e2e8f0;
+    --hover-bg: #f1f5f9;
+
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-text: #ffffff;
+
+    --badge-bg: #dbeafe;
+    --badge-text: #1d4ed8;
+
+    --role-bg: #dcfce7;
+    --role-text: #15803d;
+
+    --category-bg: #ede9fe;
+    --category-text: #6d28d9;
+
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    --radius: 14px;
+}
+
+/* ========================================
+   3. DARK THEME
+======================================== */
+
+body[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-tertiary: #172033;
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+
+    --header-bg: #020617;
+    --header-text: #f8fafc;
+
+    --border-color: #334155;
+    --hover-bg: #293548;
+
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-text: #ffffff;
+
+    --badge-bg: #1e3a5f;
+    --badge-text: #93c5fd;
+
+    --role-bg: #14532d;
+    --role-text: #86efac;
+
+    --category-bg: #3b2463;
+    --category-text: #c4b5fd;
+
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* ========================================
+   4. GLOBAL STYLES
+======================================== */
+
+body {
+    min-height: 100vh;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+
+    transition:
+        background-color 0.25s ease,
+        color 0.25s ease;
+}
+
+a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* ========================================
+   5. HEADER
+======================================== */
+
+.header {
+    background-color: var(--header-bg);
+    color: var(--header-text);
+    border-bottom: 1px solid #334155;
+    transition: background-color 0.25s ease;
+}
+
+.header-inner {
+    min-height: 76px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.header h1 {
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+}
+
+.header nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header nav a {
+    padding: 9px 16px;
+    border-radius: 8px;
+
+    color: #cbd5e1;
+    font-size: 14px;
+    font-weight: 600;
+
+    transition: all 0.2s ease;
+}
+
+.header nav a:hover {
+    background-color: #334155;
+    color: #ffffff;
+}
+
+.header nav a.active {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+
+/* ========================================
+   6. THEME SWITCHER
+======================================== */
+
+.theme-form {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 0 8px;
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 40px;
+    padding: 9px 16px;
+
+    border: 1px solid #475569;
+    border-radius: 8px;
+
+    background-color: #1e293b;
+    color: #f8fafc;
+
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    transition: all 0.2s ease;
+}
+
+.theme-toggle:hover {
+    background-color: #334155;
+    border-color: #64748b;
+    transform: translateY(-1px);
+}
+
+.theme-toggle:active {
+    transform: translateY(0);
+}
+
+body[data-theme="dark"] .theme-toggle {
+    background-color: #334155;
+    border-color: #475569;
+    color: #fbbf24;
+}
+
+body[data-theme="dark"] .theme-toggle:hover {
+    background-color: #475569;
+}
+
+/* ========================================
+   7. MAIN CONTENT
+======================================== */
+
+main.container {
+    padding-top: 40px;
+    padding-bottom: 60px;
+}
+
+.page-heading {
+    margin-bottom: 28px;
+}
+
+.page-heading h2 {
+    margin-bottom: 6px;
+
+    color: var(--text-primary);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+}
+
+.page-heading p {
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+/* ========================================
+   8. CARDS
+======================================== */
+
+.card,
+.profile-card,
+.article-card,
+.article-detail {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+
+    transition:
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.card {
+    padding: 24px;
+    overflow-x: auto;
+}
+
+.card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    margin-bottom: 24px;
+}
+
+.card-heading h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+/* ========================================
+   9. BADGES
+======================================== */
+
+.badge,
+.role-badge,
+.category-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 12px;
+    border-radius: 20px;
+
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge {
+    background-color: var(--badge-bg);
+    color: var(--badge-text);
+}
+
+.role-badge {
+    background-color: var(--role-bg);
+    color: var(--role-text);
+    text-transform: capitalize;
+}
+
+.category-tag {
+    background-color: var(--category-bg);
+    color: var(--category-text);
+}
+
+/* ========================================
+   10. USERS TABLE
+======================================== */
+
+.users-table {
+    width: 100%;
+    min-width: 580px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.users-table thead {
+    background-color: var(--bg-tertiary);
+}
+
+.users-table th {
+    padding: 14px 16px;
+
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    border-bottom: 1px solid var(--border-color);
+}
+
+.users-table td {
+    padding: 16px;
+
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-color);
+
+    transition: background-color 0.2s ease;
+}
+
+.users-table td:first-child {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.users-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.users-table tbody tr:hover td {
+    background-color: var(--hover-bg);
+}
+
+/* ========================================
+   11. BUTTONS
+======================================== */
+
+.button-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 9px 16px;
+    border-radius: 8px;
+
+    background-color: var(--accent);
+    color: var(--accent-text);
+
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    transition: all 0.2s ease;
+}
+
+.button-link:hover {
+    background-color: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+.button-link:active {
+    transform: translateY(0);
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 24px;
+
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+
+    transition: transform 0.2s ease;
+}
+
+.back-link:hover {
+    transform: translateX(-4px);
+}
+
+/* ========================================
+   12. USER PROFILE
+======================================== */
+
+.profile-card {
+    max-width: 650px;
+    margin: 0 auto;
+    padding: 36px;
+    text-align: center;
+}
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 20px;
+
+    border-radius: 50%;
+
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+
+    color: #ffffff;
+    font-size: 36px;
+    font-weight: 700;
+    text-transform: uppercase;
+
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+.profile-card h2 {
+    margin-bottom: 10px;
+
+    color: var(--text-primary);
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.profile-details {
+    margin-top: 30px;
+    text-align: left;
+}
+
+.detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-row span {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.detail-row strong {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   13. ARTICLES GRID
+======================================== */
+
+.articles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.article-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    padding: 24px;
+
+    transition:
+        transform 0.2s ease,
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.article-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+}
+
+.article-card h3 {
+    margin-top: 16px;
+    margin-bottom: 12px;
+
+    color: var(--text-primary);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.article-card p {
+    flex: 1;
+
+    margin-bottom: 24px;
+
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.article-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    width: 100%;
+    padding-top: 16px;
+
+    border-top: 1px solid var(--border-color);
+}
+
+.article-footer span {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+/* ========================================
+   14. ARTICLE DETAILS
+======================================== */
+
+.article-detail {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 40px;
+}
+
+.article-detail h1 {
+    margin-top: 20px;
+    margin-bottom: 12px;
+
+    color: var(--text-primary);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.7px;
+}
+
+.article-author {
+    margin-bottom: 28px;
+
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.article-content {
+    padding-top: 24px;
+    border-top: 1px solid var(--border-color);
+}
+
+.article-content p {
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   15. RESPONSIVE — TABLETS
+======================================== */
+
+@media (max-width: 992px) {
+    .articles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .header h1 {
+        font-size: 20px;
+    }
+}
+
+/* ========================================
+   16. RESPONSIVE — MOBILE
+======================================== */
+
+@media (max-width: 768px) {
+    .container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .header-inner {
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+
+        padding-top: 18px;
+        padding-bottom: 18px;
+    }
+
+    .header nav {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .header nav a {
+        padding: 8px 12px;
+    }
+
+    .theme-form {
+        margin-left: 0;
+    }
+
+    main.container {
+        padding-top: 28px;
+        padding-bottom: 40px;
+    }
+
+    .page-heading h2 {
+        font-size: 26px;
+    }
+
+    .articles-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .profile-card {
+        padding: 24px;
+    }
+
+    .article-detail {
+        padding: 24px;
+    }
+
+    .article-detail h1 {
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header nav a,
+    .theme-toggle {
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+
+    .card-heading h3 {
+        font-size: 18px;
+    }
+
+    .detail-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .article-detail h1 {
+        font-size: 24px;
+    }
+
+    .article-content p {
+        font-size: 14px;
+    }
+
+    .avatar {
+        width: 75px;
+        height: 75px;
+        font-size: 30px;
+    }
+}
+
+/* ========================================
+   17. REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* ========================================
+   18. AUTHENTICATION
+======================================== */
+
+.auth-container {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 36px;
+
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.auth-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 18px;
+
+    background-color: var(--badge-bg);
+    color: var(--badge-text);
+
+    border-radius: 14px;
+    font-size: 32px;
+    font-weight: 600;
+}
+
+.auth-heading {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.auth-heading h2 {
+    margin-bottom: 6px;
+    color: var(--text-primary);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.auth-heading p {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.form-group label {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-group input {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+
+    font-size: 14px;
+    outline: none;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.form-group input::placeholder {
+    color: var(--text-muted);
+}
+
+.form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--badge-bg);
+}
+
+.form-group small {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.auth-submit {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: var(--accent);
+    color: var(--accent-text);
+
+    font-size: 15px;
+    font-weight: 600;
+
+    transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.auth-submit:hover {
+    background-color: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+.auth-submit:active {
+    transform: translateY(0);
+}
+
+.auth-footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.auth-footer a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+/* ========================================
+   19. AUTH MESSAGES
+======================================== */
+
+.auth-error {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+
+    background-color: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+
+    font-size: 14px;
+}
+
+.auth-success {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+
+    background-color: #f0fdf4;
+    color: #15803d;
+
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+
+    font-size: 14px;
+}
+
+/* Dark theme messages */
+
+body[data-theme="dark"] .auth-error {
+    background-color: #450a0a;
+    color: #fca5a5;
+    border-color: #7f1d1d;
+}
+
+body[data-theme="dark"] .auth-success {
+    background-color: #052e16;
+    color: #86efac;
+    border-color: #166534;
+}
+
+/* Authentication responsive */
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 24px 20px;
+    }
+
+    .auth-heading h2 {
+        font-size: 24px;
+    }
+}

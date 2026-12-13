@@ -1,0 +1,33 @@
+{
+    "name": "homework67",
+    "version": "1.0.0",
+    "description": "Express MongoDB Cursors, Aggregation and Analytics Dashboard",
+    "main": "server.js",
+    "type": "module",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node --watch server.js",
+        "test": "node --test",
+        "test:coverage": "node --test --experimental-test-coverage",
+        "seed:articles": "node src/seeds/seedArticles.js"
+    },
+    "license": "ISC",
+    "dependencies": {
+        "bcryptjs": "^3.0.3",
+        "cookie-parser": "^1.4.7",
+        "dotenv": "^18.0.10",
+        "ejs": "^7.0.2",
+        "express": "^5.1.0",
+        "express-session": "^1.19.0",
+        "mongoose": "^9.13.1",
+        "passport": "^0.7.0",
+        "passport-local": "^1.0.0",
+        "pug": "^3.0.4"
+    },
+    "devDependencies": {
+        "supertest": "^7.3.2"
+    },
+    "engines": {
+        "node": ">=22.13.0"
+    }
+}

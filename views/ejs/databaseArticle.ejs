@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title><%= article.title %> | Node Dashboard</title>
+
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/profile.css">
+    <link rel="stylesheet" href="/css/database.css">
+</head>
+
+<body data-theme="<%= theme %>">
+
+    <%- include("partials/databaseHeader") %>
+
+    <main class="container database-page">
+
+        <a href="/database/articles" class="back-link">
+            &larr; Back to MongoDB Articles
+        </a>
+
+        <article class="database-detail">
+
+            <div class="database-card-top">
+
+                <span class="category-tag">
+                    <%= article.category %>
+                </span>
+
+                <span class="database-badge">
+                    MongoDB Atlas
+                </span>
+
+            </div>
+
+            <h1><%= article.title %></h1>
+
+            <div class="database-detail-meta">
+
+                <span>
+                    Written by <%= article.author %>
+                </span>
+
+                <% if (article.createdAt) { %>
+
+                    <span>
+                        <%= new Date(article.createdAt)
+                            .toLocaleDateString("en-GB") %>
+                    </span>
+
+                <% } %>
+
+            </div>
+
+            <p class="database-description">
+                <%= article.description %>
+            </p>
+
+            <div class="database-content">
+                <%= article.content %>
+            </div>
+
+            <section class="database-document-info">
+
+                <h3>Document Information</h3>
+
+                <dl>
+
+                    <dt>MongoDB ObjectId</dt>
+                    <dd><%= article._id %></dd>
+
+                    <dt>Article ID</dt>
+                    <dd><%= article.id %></dd>
+
+                    <dt>Database</dt>
+                    <dd>homework65</dd>
+
+                    <dt>Collection</dt>
+                    <dd>articles</dd>
+
+                    <dt>Created at</dt>
+                    <dd>
+                        <%= article.createdAt
+                            ? new Date(article.createdAt)
+                                .toLocaleString("en-GB")
+                            : "N/A" %>
+                    </dd>
+
+                    <dt>Updated at</dt>
+                    <dd>
+                        <%= article.updatedAt
+                            ? new Date(article.updatedAt)
+                                .toLocaleString("en-GB")
+                            : "N/A" %>
+                    </dd>
+
+                </dl>
+
+            </section>
+
+            <a
+                class="database-button"
+                href="/database/api/articles/<%= article.id %>"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                View JSON Document
+            </a>
+
+        </article>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,111 @@
+<header class="header">
+
+    <div class="container header-inner">
+
+        <h1>Node Dashboard</h1>
+
+        <nav class="nav">
+
+            <a href="/users">
+                Users
+            </a>
+
+            <a href="/articles">
+                Articles
+            </a>
+
+            <a
+                href="/database/articles"
+                class="<%= currentPath.startsWith('/database/articles') ? 'active' : '' %>"
+            >
+                MongoDB
+            </a>
+
+            <% if (currentUser) { %>
+
+                <% if (currentUser.role === "admin") { %>
+
+                    <a
+                        href="/database/admin"
+                        class="<%= currentPath === '/database/admin' ? 'active' : '' %>"
+                    >
+                        MongoDB Admin
+                    </a>
+
+                <% } %>
+
+                <a href="/protected">
+                    Protected
+                </a>
+
+                <a href="/auth/profile">
+                    Profile
+                </a>
+
+                <span class="nav-user">
+                    <%= currentUser.name %>
+                </span>
+
+                <span class="role-badge">
+                    <%= currentUser.role %>
+                </span>
+
+                <form
+                    action="/auth/logout"
+                    method="POST"
+                    class="logout-form"
+                >
+                    <button
+                        type="submit"
+                        class="logout-btn"
+                    >
+                        Logout
+                    </button>
+                </form>
+
+            <% } else { %>
+
+                <a href="/auth/login">
+                    Login
+                </a>
+
+                <a href="/auth/register">
+                    Register
+                </a>
+
+            <% } %>
+
+            <form
+                action="/theme"
+                method="POST"
+                class="theme-form"
+            >
+
+                <input
+                    type="hidden"
+                    name="redirectTo"
+                    value="<%= currentPath %>"
+                >
+
+                <input
+                    type="hidden"
+                    name="theme"
+                    value="<%= theme === 'dark' ? 'light' : 'dark' %>"
+                >
+
+                <button
+                    type="submit"
+                    class="theme-toggle"
+                >
+                    <%= theme === "dark"
+                        ? "Light mode"
+                        : "Dark mode" %>
+                </button>
+
+            </form>
+
+        </nav>
+
+    </div>
+
+</header>
