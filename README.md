@@ -1,162 +1,84 @@
-# Homework 66 — Express & MongoDB Atlas CRUD
+# Homework 67 — MongoDB Cursors, Aggregation & Performance Optimization
 
-A full-stack Node.js application demonstrating MongoDB CRUD operations, advanced database queries, field projection, authentication, role-based authorization, and an administrative dashboard.
+## Project Overview
 
-This project extends Homework 65 by implementing complete MongoDB document management using Express.js, Mongoose, and MongoDB Atlas.
+This project extends Homework 66 by introducing advanced MongoDB data processing techniques, cursor-based document iteration, aggregation pipelines, streaming exports, and performance benchmarking.
+
+The main objective is to demonstrate efficient processing of large datasets without loading all documents into application memory.
 
 ## Features
 
+- Express.js MVC architecture
 - MongoDB Atlas integration
-- Mongoose schemas and validation
-- Create single and multiple documents
-- Update single and multiple documents
-- Replace existing documents
-- Delete single and multiple documents
-- Advanced search and filtering
-- Sorting and pagination
-- MongoDB field projection
-- REST API
-- MVC architecture
+- Mongoose and native MongoDB Driver
 - Passport.js authentication
-- Session-based authentication
 - Role-based authorization
-- MongoDB administration dashboard
-- Responsive interface
+- MongoDB CRUD operations
+- Search, filtering, sorting and pagination
+- Field projection
+- Cursor-based document processing
+- NDJSON streaming
+- CSV and JSON streaming exports
+- MongoDB Aggregation Pipeline
+- Interactive Analytics Dashboard
+- Performance Benchmark Dashboard
+- Benchmark history and result exports
 - Light and dark themes
-- Centralized error handling
 - Automated testing and code coverage
 
-## Technologies
+## Technology Stack
 
-| Technology          | Purpose                   |
-| ------------------- | ------------------------- |
-| Node.js             | JavaScript runtime        |
-| Express.js          | Web application framework |
-| MongoDB Atlas       | Cloud database            |
-| Mongoose            | MongoDB object modeling   |
-| Passport.js         | Authentication            |
-| Express Session     | Session management        |
-| bcryptjs            | Password hashing          |
-| EJS                 | HTML template engine      |
-| Pug                 | HTML template engine      |
-| Vanilla JavaScript  | Client-side functionality |
-| CSS                 | Responsive styling        |
-| Node.js Test Runner | Automated testing         |
-| Supertest           | HTTP endpoint testing     |
-| dotenv              | Environment configuration |
-
-## Project Structure
-
-```text
-Homework66/
-├── public/
-│   ├── css/
-│   │   ├── style.css
-│   │   ├── profile.css
-│   │   ├── database.css
-│   │   └── databaseAdmin.css
-│   └── js/
-│       └── databaseAdmin.js
-├── src/
-│   ├── config/
-│   │   └── database.js
-│   ├── controllers/
-│   │   ├── databaseController.js
-│   │   └── articleCrudController.js
-│   ├── data/
-│   ├── middleware/
-│   ├── models/
-│   │   └── Article.js
-│   ├── routes/
-│   │   └── databaseRoutes.js
-│   ├── seeds/
-│   │   └── seedArticles.js
-│   ├── services/
-│   │   └── articleService.js
-│   ├── utils/
-│   │   ├── articleQuery.js
-│   │   └── articleValidation.js
-│   └── app.js
-├── tests/
-├── views/
-│   ├── ejs/
-│   │   ├── database.ejs
-│   │   ├── databaseArticle.ejs
-│   │   ├── databaseError.ejs
-│   │   ├── databaseAdmin.ejs
-│   │   └── partials/
-│   └── pug/
-├── .env.example
-├── .gitignore
-├── package.json
-├── package-lock.json
-├── server.js
-└── README.md
-```
+| Technology          | Purpose                    |
+| ------------------- | -------------------------- |
+| Node.js             | JavaScript runtime         |
+| Express.js          | Web application framework  |
+| MongoDB Atlas       | Cloud database             |
+| Mongoose            | MongoDB object modeling    |
+| MongoDB Driver      | Native database operations |
+| Passport.js         | Authentication             |
+| EJS / Pug           | Server-side templates      |
+| JavaScript          | Client-side functionality  |
+| CSS                 | Responsive interface       |
+| Node.js Test Runner | Automated testing          |
+| Supertest           | HTTP integration testing   |
 
 ## Installation
 
-### 1. Clone the repository
+Clone the repository:
 
 ```bash
-git clone https://github.com/mmf2003/Homework66.git
-cd Homework66
+git clone https://github.com/mmf2003/Homework67.git
+cd Homework67
 ```
 
-### 2. Install dependencies
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-### 3. Configure environment variables
+Create a `.env` file using `.env.example` as a reference.
 
-Create a `.env` file using `.env.example` as a template.
+Configure the MongoDB Atlas connection:
 
 ```env
 PORT=3000
-NODE_ENV=development
-
-SESSION_SECRET=your_secure_session_secret
-SESSION_MAX_AGE=604800000
-
-ADMIN_NAME=Administrator
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=your_secure_password
-
-MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/homework66?retryWrites=true&w=majority&authSource=admin
+MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER/homework67
+SESSION_SECRET=your_session_secret
 ```
 
-Replace the MongoDB connection string with your actual MongoDB Atlas credentials.
+Configure any additional environment variables required by the authentication and administrator setup.
 
-Never commit the `.env` file or expose database credentials.
-
-### 4. Configure MongoDB Atlas
-
-1. Create a MongoDB Atlas cluster.
-2. Create a database user with the required permissions.
-3. Add your current IP address to the Network Access List.
-4. Configure the MongoDB connection string.
-5. Ensure the database user has read and write permissions.
-
-### 5. Seed the database
+Seed the articles collection:
 
 ```bash
 npm run seed:articles
 ```
 
-The seed script populates the articles collection with initial documents and avoids inserting duplicate article IDs.
-
-### 6. Start the application
+Start the application:
 
 ```bash
 npm start
-```
-
-Development mode:
-
-```bash
-npm run dev
 ```
 
 Application URL:
@@ -165,637 +87,474 @@ Application URL:
 http://localhost:3000
 ```
 
-## Database Schema
+## Database Structure
 
-The Article model contains the following fields:
+Database: `homework67`
 
-| Field       | Type     | Description                   |
-| ----------- | -------- | ----------------------------- |
-| \_id        | ObjectId | MongoDB document identifier   |
-| id          | Number   | Unique application article ID |
-| title       | String   | Article title                 |
-| description | String   | Short description             |
-| content     | String   | Full article content          |
-| author      | String   | Article author                |
-| category    | String   | Article category              |
-| createdAt   | Date     | Creation timestamp            |
-| updatedAt   | Date     | Last modification timestamp   |
+| Collection         | Purpose                               |
+| ------------------ | ------------------------------------- |
+| articles           | Main application articles             |
+| benchmark_articles | Dedicated performance testing dataset |
 
-The schema includes required fields, string length validation, unique article IDs, timestamps, and database indexes.
+The benchmark collection is separated from application data to prevent performance experiments from modifying production articles.
 
-## Application Architecture
+## Application Pages
 
-The application follows the MVC architecture with an additional service layer.
+| Method | Route                  | Description           |
+| ------ | ---------------------- | --------------------- |
+| GET    | /users                 | Users page            |
+| GET    | /articles              | Articles page         |
+| GET    | /database/articles     | MongoDB articles      |
+| GET    | /database/articles/:id | Article details       |
+| GET    | /database/admin        | CRUD administration   |
+| GET    | /database/analytics    | Analytics Dashboard   |
+| GET    | /database/benchmark    | Performance Dashboard |
+| GET    | /auth/login            | Login                 |
+| GET    | /auth/register         | Registration          |
+| GET    | /auth/profile          | User profile          |
 
-```text
-HTTP Request
-    ↓
-Express Router
-    ↓
-Authentication Middleware
-    ↓
-Authorization Middleware
-    ↓
-Controller
-    ↓
-Validation / Service Layer
-    ↓
-Mongoose Model
-    ↓
-MongoDB Atlas
-```
+Administrative functionality requires administrator authorization.
 
-Read operations are handled by the database controller. Write operations are handled by the article CRUD controller. The service layer manages database queries and document operations.
+## MongoDB CRUD API
 
-## Application Routes
+The CRUD functionality implemented in Homework 66 remains available.
 
-| Method | Route                  | Description              |
-| ------ | ---------------------- | ------------------------ |
-| GET    | /                      | Application home         |
-| GET    | /users                 | Users list               |
-| GET    | /articles              | Original articles list   |
-| GET    | /auth/login            | Login page               |
-| GET    | /auth/register         | Registration page        |
-| GET    | /auth/profile          | User profile             |
-| GET    | /protected             | Protected resource       |
-| GET    | /database              | MongoDB section redirect |
-| GET    | /database/articles     | MongoDB articles page    |
-| GET    | /database/articles/:id | Article details          |
-| GET    | /database/admin        | Administration dashboard |
+| Method | Endpoint                    | Operation         |
+| ------ | --------------------------- | ----------------- |
+| GET    | /database/api/articles      | Find documents    |
+| GET    | /database/api/articles/:id  | Find one document |
+| POST   | /database/api/articles      | Insert one        |
+| POST   | /database/api/articles/bulk | Insert many       |
+| PATCH  | /database/api/articles/:id  | Update one        |
+| PATCH  | /database/api/articles/bulk | Update many       |
+| PUT    | /database/api/articles/:id  | Replace one       |
+| DELETE | /database/api/articles/:id  | Delete one        |
+| DELETE | /database/api/articles/bulk | Delete many       |
 
-## MongoDB REST API
-
-Base URL:
-
-```text
-http://localhost:3000/database/api/articles
-```
-
-| Method | Endpoint                    | MongoDB Operation | Access |
-| ------ | --------------------------- | ----------------- | ------ |
-| GET    | /database/api/articles      | find()            | Public |
-| GET    | /database/api/articles/:id  | findOne()         | Public |
-| POST   | /database/api/articles      | insertOne()       | Admin  |
-| POST   | /database/api/articles/bulk | insertMany()      | Admin  |
-| PATCH  | /database/api/articles/:id  | updateOne()       | Admin  |
-| PATCH  | /database/api/articles/bulk | updateMany()      | Admin  |
-| PUT    | /database/api/articles/:id  | replaceOne()      | Admin  |
-| DELETE | /database/api/articles/:id  | deleteOne()       | Admin  |
-| DELETE | /database/api/articles/bulk | deleteMany()      | Admin  |
-
-The routes are defined in `src/routes/databaseRoutes.js`.
-
-The examples below use test article IDs. Make sure these IDs are available before executing write operations.
-
-Response examples are abbreviated for readability.
-
-## 1. Read Articles — find()
-
-Retrieves documents from the MongoDB articles collection.
-
-**Request**
+Example:
 
 ```http
-GET /database/api/articles
+GET /database/api/articles?category=Backend&fields=id,title,author
 ```
 
-**Example response**
+Write operations require administrator authorization and JSON requests.
 
-```json
-{
-    "success": true,
-    "source": "MongoDB Atlas",
-    "count": 1,
-    "articles": [
-        {
-            "id": 1,
-            "title": "Getting Started with Node.js",
-            "author": "Alex Johnson",
-            "category": "Backend"
-        }
-    ]
+## Cursor-Based Document Processing
+
+Traditional array-based processing loads all matching documents into application memory.
+
+```js
+const documents = await collection.find({}).toArray();
+
+for (const document of documents) {
+    processDocument(document);
 }
 ```
 
-The endpoint supports search, filtering, sorting, pagination, and field projection.
+Cursor-based processing retrieves documents incrementally.
 
-## 2. Read Single Article — findOne()
+```js
+const cursor = collection.find({}).batchSize(1000);
 
-Retrieves an article by its application ID.
-
-**Request**
-
-```http
-GET /database/api/articles/1
-```
-
-**Example response**
-
-```json
-{
-    "success": true,
-    "source": "MongoDB Atlas",
-    "article": {
-        "id": 1,
-        "title": "Getting Started with Node.js",
-        "author": "Alex Johnson",
-        "category": "Backend"
+try {
+    for await (const document of cursor) {
+        processDocument(document);
     }
+} finally {
+    await cursor.close();
 }
 ```
 
-If the article does not exist, the server returns `404 Not Found`.
+### Advantages
 
-## 3. Create Single Article — insertOne()
+- Reduced application heap memory consumption.
+- Incremental document processing.
+- Configurable batch size.
+- Improved scalability for large datasets.
+- Explicit cursor cleanup.
+- Support for streaming HTTP responses.
 
-Creates one new article in MongoDB.
+Cursor processing does not guarantee faster execution than array-based processing. Its primary advantage is reduced memory consumption.
 
-**Request**
+## Cursor API
+
+### NDJSON Streaming
 
 ```http
-POST /database/api/articles
-Content-Type: application/json
+GET /database/api/cursor/articles
 ```
 
-**Request body**
+Example request:
+
+```bash
+curl "http://localhost:3000/database/api/cursor/articles"
+```
+
+Illustrative response:
 
 ```json
-{
-    "id": 100,
-    "title": "Introduction to MongoDB",
-    "description": "Learn MongoDB database fundamentals.",
-    "content": "MongoDB is a NoSQL document-oriented database.",
-    "author": "David Smith",
-    "category": "Database"
-}
+{"id":1,"title":"Getting Started with Node.js"}
+{"id":2,"title":"Understanding Express.js"}
+{"id":3,"title":"Template Engines in Express"}
 ```
 
-**Expected response**
+NDJSON provides independent JSON documents separated by newline characters.
 
-```json
-{
-    "success": true,
-    "message": "Article created successfully.",
-    "article": {
-        "id": 100,
-        "title": "Introduction to MongoDB"
-    }
-}
-```
+Documents can be processed individually without waiting for the entire response.
 
-Expected status: `201 Created`.
-
-Duplicate article IDs are rejected.
-
-## 4. Create Multiple Articles — insertMany()
-
-Creates multiple documents in a single operation.
-
-**Request**
+### CSV Export
 
 ```http
-POST /database/api/articles/bulk
-Content-Type: application/json
+GET /database/api/cursor/export/csv
 ```
 
-**Request body**
+Download example:
 
-```json
-{
-    "articles": [
-        {
-            "id": 101,
-            "title": "MongoDB CRUD Operations",
-            "description": "Learn database CRUD operations.",
-            "content": "CRUD stands for Create, Read, Update and Delete.",
-            "author": "John Smith",
-            "category": "Database"
+```bash
+curl -o articles.csv "http://localhost:3000/database/api/cursor/export/csv"
+```
+
+The server streams article records into a CSV response.
+
+### JSON Export
+
+```http
+GET /database/api/cursor/export/json
+```
+
+Download example:
+
+```bash
+curl -o articles.json "http://localhost:3000/database/api/cursor/export/json"
+```
+
+The server generates a JSON export incrementally instead of building the complete dataset in memory.
+
+The export interface supports a maximum of 100,000 documents per export.
+
+## MongoDB Aggregation Pipeline
+
+Aggregation operations execute statistical calculations directly inside MongoDB.
+
+The application uses aggregation to calculate:
+
+- Total number of articles.
+- Number of unique authors.
+- Number of unique categories.
+- Total content length.
+- Average content length.
+- Minimum and maximum content length.
+- Article distribution by category.
+- Article distribution by author.
+- Average articles per author.
+
+### Aggregation Operators
+
+| Operator    | Purpose                         |
+| ----------- | ------------------------------- |
+| `$match`    | Filter documents                |
+| `$group`    | Group documents                 |
+| `$sum`      | Calculate totals                |
+| `$avg`      | Calculate averages              |
+| `$min`      | Find minimum values             |
+| `$max`      | Find maximum values             |
+| `$sort`     | Sort aggregation results        |
+| `$project`  | Transform result fields         |
+| `$addToSet` | Collect unique values           |
+| `$strLenCP` | Calculate Unicode string length |
+
+### Example Aggregation
+
+```js
+const pipeline = [
+    {
+        $project: {
+            contentLength: {
+                $strLenCP: {
+                    $ifNull: ["$content", ""],
+                },
+            },
         },
-        {
-            "id": 102,
-            "title": "MongoDB Advanced Queries",
-            "description": "Learn advanced MongoDB queries.",
-            "content": "MongoDB supports filtering, sorting and projection.",
-            "author": "Emma Wilson",
-            "category": "Database"
-        }
-    ]
+    },
+    {
+        $group: {
+            _id: null,
+            totalArticles: { $sum: 1 },
+            totalContentLength: {
+                $sum: "$contentLength",
+            },
+            averageContentLength: {
+                $avg: "$contentLength",
+            },
+        },
+    },
+];
+
+const result = await Article.aggregate(pipeline);
+```
+
+This approach transfers calculated statistics instead of transferring every document to the application.
+
+## Analytics API
+
+| Method | Endpoint                           | Description         |
+| ------ | ---------------------------------- | ------------------- |
+| GET    | /database/api/analytics/summary    | General statistics  |
+| GET    | /database/api/analytics/categories | Category statistics |
+| GET    | /database/api/analytics/authors    | Author statistics   |
+| GET    | /database/api/analytics/content    | Content statistics  |
+
+### Summary Statistics
+
+```bash
+curl "http://localhost:3000/database/api/analytics/summary"
+```
+
+Example statistics from the initial seeded dataset:
+
+```json
+{
+    "totalArticles": 3,
+    "uniqueAuthors": 3,
+    "categories": 3,
+    "totalContentLength": 308,
+    "averageContentLength": 102.67,
+    "articlesPerAuthor": 1
 }
 ```
 
-**Expected response**
+This example illustrates the calculated statistics rather than the complete HTTP response structure.
+
+### Category Statistics
+
+```bash
+curl "http://localhost:3000/database/api/analytics/categories"
+```
+
+Returns grouped article statistics for each category.
+
+### Author Statistics
+
+```bash
+curl "http://localhost:3000/database/api/analytics/authors"
+```
+
+Returns article counts and content statistics grouped by author.
+
+### Content Statistics
+
+```bash
+curl "http://localhost:3000/database/api/analytics/content"
+```
+
+Returns minimum, maximum, average and total content length statistics.
+
+## Analytics Dashboard
+
+URL:
+
+```text
+http://localhost:3000/database/analytics
+```
+
+The dashboard provides:
+
+- Key performance indicators.
+- Category distribution charts.
+- Author distribution charts.
+- Content statistics.
+- Category details.
+- Author details.
+- Filtering.
+- CSV and JSON exports.
+- Light and dark theme support.
+
+All analytical calculations are performed using MongoDB aggregation operations.
+
+## Performance Benchmark
+
+The performance benchmark compares three data processing approaches.
+
+### Array Processing
+
+Loads matching documents into application memory using `toArray()`.
+
+### Cursor Processing
+
+Processes documents incrementally using an asynchronous iterator and configurable batch size.
+
+### Aggregation Processing
+
+Calculates statistics directly inside MongoDB using an aggregation pipeline.
+
+### Benchmark Metrics
+
+- Execution time.
+- Documents processed.
+- Documents per second.
+- Heap memory before and after execution.
+- Heap memory difference.
+- Sampled peak heap memory.
+- Sampled peak heap memory increase.
+- Resident Set Size (RSS).
+- Total content length.
+- Average content length.
+- Result consistency.
+
+## Running the Benchmark
+
+Generate benchmark documents:
+
+```bash
+npm run seed:benchmark
+```
+
+Start the server with garbage collection support:
+
+```bash
+npm run start:benchmark
+```
+
+Log in as an administrator and open:
+
+```text
+http://localhost:3000/database/benchmark
+```
+
+Alternatively, use the Benchmark API from an authenticated administrator session.
+
+```http
+GET /database/api/benchmark?limit=10000&batchSize=1000
+```
+
+### Benchmark Parameters
+
+| Parameter | Default | Minimum | Maximum |
+| --------- | ------: | ------: | ------: |
+| limit     |    1000 |       1 |  100000 |
+| batchSize |    1000 |       1 |    1000 |
+
+The benchmark executes the three methods sequentially and compares their calculated results.
+
+### Expected Response
+
+The following is an abbreviated response example:
 
 ```json
 {
     "success": true,
-    "message": "Articles created successfully.",
-    "insertedCount": 2
-}
-```
-
-Expected status: `201 Created`.
-
-## 5. Update Single Article — updateOne()
-
-Updates selected fields of an existing document.
-
-**Request**
-
-```http
-PATCH /database/api/articles/100
-Content-Type: application/json
-```
-
-**Request body**
-
-```json
-{
-    "title": "Updated MongoDB Article",
-    "category": "Backend"
-}
-```
-
-**Example response**
-
-```json
-{
-    "success": true,
-    "message": "Article updated successfully."
-}
-```
-
-Expected status: `200 OK`.
-
-Fields that are not included in the request remain unchanged.
-
-## 6. Update Multiple Articles — updateMany()
-
-Updates multiple documents using their article IDs.
-
-**Request**
-
-```http
-PATCH /database/api/articles/bulk
-Content-Type: application/json
-```
-
-**Request body**
-
-```json
-{
-    "ids": [101, 102],
-    "updates": {
-        "category": "Advanced Database"
+    "source": "MongoDB Atlas",
+    "type": "performance-benchmark",
+    "data": {
+        "collection": "benchmark_articles",
+        "requestedDocuments": 10000,
+        "availableDocuments": 10000,
+        "batchSize": 1000,
+        "garbageCollectionEnabled": true,
+        "resultsMatch": true,
+        "results": [
+            {
+                "method": "array",
+                "documentsProcessed": 10000,
+                "totalContentLength": 12246000,
+                "averageContentLength": 1224.6
+            },
+            {
+                "method": "cursor",
+                "documentsProcessed": 10000,
+                "totalContentLength": 12246000,
+                "averageContentLength": 1224.6
+            },
+            {
+                "method": "aggregation",
+                "documentsProcessed": 10000,
+                "totalContentLength": 12246000,
+                "averageContentLength": 1224.6
+            }
+        ]
     }
 }
 ```
 
-**Example response**
+## Experimental Benchmark Results
 
-```json
-{
-    "success": true,
-    "message": "Articles updated successfully."
-}
-```
+Four experimental benchmark runs were performed using 10,000 documents stored in MongoDB Atlas.
 
-Expected status: `200 OK`.
+### Execution Time
 
-Only documents matching the supplied IDs are updated.
+| Run | Batch Size |    Array |   Cursor | Aggregation |
+| --- | ---------: | -------: | -------: | ----------: |
+| 1   |        100 | 33.296 s | 87.000 s |     0.555 s |
+| 2   |        100 | 38.269 s | 88.035 s |     0.396 s |
+| 3   |        500 | 44.426 s | 67.971 s |     0.458 s |
+| 4   |       1000 | 29.586 s | 38.606 s |     0.542 s |
 
-## 7. Replace Single Article — replaceOne()
+### Sampled Peak Heap Memory Increase
 
-Replaces the contents of an existing article.
+| Run | Batch Size |     Array |    Cursor | Aggregation |
+| --- | ---------: | --------: | --------: | ----------: |
+| 1   |        100 | 34.898 MB | 12.598 MB |    0.188 MB |
+| 2   |        100 | 26.466 MB | 15.902 MB |    0.148 MB |
+| 3   |        500 | 34.406 MB | 13.638 MB |    0.149 MB |
+| 4   |       1000 | 37.152 MB | 13.967 MB |    0.253 MB |
 
-Unlike a partial update, replacement requires all editable article fields.
+### Final Experimental Run
 
-**Request**
+| Metric                 |     Array |    Cursor | Aggregation |
+| ---------------------- | --------: | --------: | ----------: |
+| Execution time         |  29.586 s |  38.606 s |     0.542 s |
+| Documents per second   |   337.994 |   259.029 |   18447.421 |
+| Peak heap increase     | 37.152 MB | 13.967 MB |    0.253 MB |
+| Documents processed    |     10000 |     10000 |       10000 |
+| Total content length   |  12246000 |  12246000 |    12246000 |
+| Average content length |    1224.6 |    1224.6 |      1224.6 |
 
-```http
-PUT /database/api/articles/100
-Content-Type: application/json
-```
+All three methods returned matching statistical results.
 
-**Request body**
+### Performance Analysis
 
-```json
-{
-    "title": "Complete MongoDB Guide",
-    "description": "A comprehensive guide to MongoDB.",
-    "content": "This document replaces the previous article content.",
-    "author": "David Smith",
-    "category": "Database"
-}
-```
+The experimental results demonstrate:
 
-**Example response**
+- Cursor processing reduced sampled peak heap memory growth by approximately **62.4%** compared with array processing in the final run.
+- Aggregation reduced sampled peak heap memory growth by approximately **99.3%**.
+- Aggregation completed approximately **54.6 times faster** than array processing in the final run.
+- Increasing cursor batch size from 100 to 1000 was associated with approximately **55.9% lower execution time**, compared with the average of the two batch-size-100 runs.
 
-```json
-{
-    "success": true,
-    "message": "Article replaced successfully."
-}
-```
+These results demonstrate the benefits of selecting an appropriate data processing method.
 
-Expected status: `200 OK`.
+Array processing is suitable for small datasets. Cursor processing is preferable when documents must be processed individually with controlled memory consumption. Aggregation is preferable when the application requires calculated statistics rather than complete documents.
 
-The article ID is determined by the route parameter.
+### Benchmark Limitations
 
-## 8. Delete Single Article — deleteOne()
+The recorded measurements are historical experimental results obtained before the final benchmark service refactoring.
 
-Deletes one article by its ID.
+Execution time depends on network latency, MongoDB Atlas resources, database caching, dataset size and garbage collection.
 
-**Request**
+Memory measurements represent sampled application-process memory, not MongoDB server memory or exact allocation peaks.
 
-```http
-DELETE /database/api/articles/100
-Content-Type: application/json
-```
+Methods execute sequentially within the same process, so previous operations may influence subsequent measurements.
 
-**Request body**
+The results should not be interpreted as universal performance guarantees.
 
-```json
-{}
-```
+## Performance Dashboard
 
-**Example response**
+The Performance Dashboard provides a graphical interface for benchmark execution and analysis.
 
-```json
-{
-    "success": true,
-    "message": "Article deleted successfully."
-}
-```
+Features include:
 
-Expected status: `200 OK`.
+- Configurable document count.
+- Configurable cursor batch size.
+- Execution time comparison.
+- Memory consumption comparison.
+- Processing throughput comparison.
+- Memory savings calculations.
+- Result consistency validation.
+- Detailed benchmark results.
+- Benchmark history.
+- CSV and JSON result exports.
+- Light and dark themes.
 
-## 9. Delete Multiple Articles — deleteMany()
-
-Deletes multiple documents using an explicit list of article IDs.
-
-**Request**
-
-```http
-DELETE /database/api/articles/bulk
-Content-Type: application/json
-```
-
-**Request body**
-
-```json
-{
-    "ids": [101, 102]
-}
-```
-
-**Example response**
-
-```json
-{
-    "success": true,
-    "message": "Articles deleted successfully."
-}
-```
-
-Expected status: `200 OK`.
-
-An explicit list of IDs prevents accidental deletion of the entire collection.
-
-## Advanced Read Operations
-
-### Search
-
-Searches article titles, descriptions, and content.
-
-```http
-GET /database/api/articles?search=MongoDB
-```
-
-### Filter by category
-
-```http
-GET /database/api/articles?category=Backend
-```
-
-### Filter by author
-
-```http
-GET /database/api/articles?author=Alex%20Johnson
-```
-
-### Sorting
-
-```http
-GET /database/api/articles?sort=title_asc
-```
-
-Supported sorting options:
-
-- id_asc
-- id_desc
-- newest
-- oldest
-- title_asc
-- title_desc
-
-### Pagination
-
-```http
-GET /database/api/articles?page=1&limit=12
-```
-
-Pagination metadata includes the current page, total pages, total documents, filtered document count, and navigation information.
-
-### Combined query
-
-```http
-GET /database/api/articles?category=Backend&sort=title_asc&page=1&limit=6
-```
-
-## MongoDB Field Projection
-
-Projection allows clients to retrieve only the required document fields.
-
-### Multiple documents
-
-```http
-GET /database/api/articles?fields=title,author
-```
-
-### Single document
-
-```http
-GET /database/api/articles/1?fields=title,category
-```
-
-Projection reduces unnecessary data transfer and provides more flexible API responses.
-
-Only supported article fields should be requested.
-
-## Authentication and Authorization
-
-Authentication is implemented using Passport.js and session cookies.
-
-The application supports two roles:
-
-| Role  | Permissions                                       |
-| ----- | ------------------------------------------------- |
-| Guest | Read public articles                              |
-| User  | Read articles and access authenticated resources  |
-| Admin | Read, create, update, replace and delete articles |
-
-All MongoDB write operations require administrator privileges.
-
-### Authentication errors
-
-Unauthenticated request:
-
-```json
-{
-    "success": false,
-    "message": "Authentication required."
-}
-```
-
-Expected status: `401 Unauthorized`.
-
-Authenticated users without administrator privileges receive `403 Forbidden`.
-
-## PowerShell API Example
-
-Authenticate as an administrator and store the session.
-
-```powershell
-$credentials = @{
-    email = "admin@example.com"
-    password = "your_admin_password"
-}
-
-Invoke-WebRequest `
-    -Uri "http://localhost:3000/auth/login" `
-    -Method Post `
-    -Body $credentials `
-    -ContentType "application/x-www-form-urlencoded" `
-    -SessionVariable session
-```
-
-Create an article:
-
-```powershell
-$article = @{
-    id = 200
-    title = "PowerShell API Test"
-    description = "Testing MongoDB REST API."
-    content = "This article was created using PowerShell."
-    author = "Administrator"
-    category = "Database"
-} | ConvertTo-Json
-
-Invoke-RestMethod `
-    -Uri "http://localhost:3000/database/api/articles" `
-    -Method Post `
-    -ContentType "application/json" `
-    -Body $article `
-    -WebSession $session
-```
-
-Read articles:
-
-```powershell
-Invoke-RestMethod `
-    -Uri "http://localhost:3000/database/api/articles"
-```
-
-Delete the test article:
-
-```powershell
-Invoke-RestMethod `
-    -Uri "http://localhost:3000/database/api/articles/200" `
-    -Method Delete `
-    -ContentType "application/json" `
-    -Body "{}" `
-    -WebSession $session
-```
-
-## Administration Dashboard
-
-The MongoDB administration dashboard is available at:
-
-```text
-http://localhost:3000/database/admin
-```
-
-Administrator authentication is required.
-
-Dashboard functionality:
-
-- Create articles using a form
-- Create multiple articles using JSON
-- Edit existing articles
-- Replace complete documents
-- Delete individual articles
-- Select multiple articles
-- Perform bulk updates
-- Perform bulk deletion
-- Search articles
-- Navigate between pages
-- Display operation notifications
-- Confirm destructive operations
-- Switch between light and dark themes
-
-The dashboard communicates with the REST API using the Fetch API and session-based authentication.
-
-## Validation and Error Handling
-
-The application validates incoming data before performing database operations.
-
-Validation includes:
-
-- Required fields
-- Positive integer article IDs
-- Unique article IDs
-- String length restrictions
-- Allowed update fields
-- Bulk operation payloads
-- Article ID arrays
-- Projection parameters
-
-### HTTP Status Codes
-
-| Status | Description                   |
-| ------ | ----------------------------- |
-| 200    | Successful operation          |
-| 201    | Document created              |
-| 302    | Redirect                      |
-| 400    | Invalid request data          |
-| 401    | Authentication required       |
-| 403    | Administrator access required |
-| 404    | Document not found            |
-| 409    | Duplicate article ID          |
-| 415    | Unsupported media type        |
-| 500    | Internal server error         |
-
-Example duplicate ID response:
-
-```json
-{
-    "success": false,
-    "message": "Article ID already exists."
-}
-```
-
-Example validation response:
-
-```json
-{
-    "success": false,
-    "message": "title must contain at least 3 characters."
-}
-```
-
-## Testing
-
-The project uses the built-in Node.js Test Runner and Supertest.
+## Automated Testing
 
 Run all automated tests:
 
@@ -803,90 +562,120 @@ Run all automated tests:
 npm test
 ```
 
-Run tests with code coverage:
+Run benchmark tests separately:
+
+```bash
+node --test tests/articleBenchmark.test.js
+```
+
+Run theme tests separately:
+
+```bash
+node --test tests/databaseTheme.test.js
+```
+
+Generate code coverage:
 
 ```bash
 npm run test:coverage
 ```
 
-Run individual test files:
+### Verified Test Results
 
-```bash
-node --test tests/articleValidation.test.js
-node --test tests/articleDelete.test.js
-node --test tests/articleProjection.test.js
-node --test tests/databaseController.test.js
-node --test tests/databaseAdmin.test.js
-node --test tests/databaseAdminView.test.js
-```
+| Metric         |                   Result |
+| -------------- | -----------------------: |
+| Total tests    |                      900 |
+| Passed         |                      900 |
+| Failed         |                        0 |
+| Test suites    |                      102 |
+| Skipped        |                        0 |
+| Cancelled      |                        0 |
+| Pass rate      |                     100% |
+| Execution time | Approximately 18 seconds |
 
-Test coverage includes:
+### Test Coverage Areas
 
-- Article model validation
-- CRUD operations
-- Database services
-- Controllers
-- Search and filtering
-- Pagination
-- Field projection
-- Authentication and authorization
-- Administrative routes
-- EJS templates
-- Error handling
-- Regression testing
+- Authentication and authorization.
+- Session management.
+- MongoDB CRUD operations.
+- Request validation.
+- Field projection.
+- Search and pagination.
+- Cursor processing.
+- Aggregation pipelines.
+- Export functionality.
+- Benchmark calculations.
+- Cursor cleanup.
+- Unicode content processing.
+- Theme switching.
+- Redirect security.
 
-Mock-based tests allow database-related functionality to be tested without modifying production MongoDB documents.
+### Selected Code Coverage Results
+
+| File                       |  Lines | Branches | Functions |
+| -------------------------- | -----: | -------: | --------: |
+| app.js                     |   100% |     100% |      100% |
+| database.js                |   100% |     100% |      100% |
+| articleAnalyticsService.js |   100% |     100% |      100% |
+| articleCursorService.js    |   100% |     100% |      100% |
+| articleCrudService.js      |   100% |     100% |      100% |
+| articleBenchmarkService.js | 85.18% |   94.34% |       95% |
+| databaseAuth.js            |   100% |     100% |      100% |
+| themeMiddleware.js         |   100% |     100% |      100% |
+
+These values represent selected files from the coverage report, not overall project coverage.
 
 ## Security
 
-The application implements several security measures:
+- Password hashing.
+- Session-based authentication.
+- Role-based authorization.
+- Administrator-only database modifications.
+- Administrator-only performance benchmarking.
+- Request parameter validation.
+- Safe theme redirects.
+- Environment-based database configuration.
+- Protection against simultaneous benchmark execution within one application process.
+- Separation of benchmark and application datasets.
 
-- Environment-based database credentials
-- Password hashing
-- Session-based authentication
-- Administrator-only write operations
-- Input validation
-- Explicit bulk operation IDs
-- Safe client-side DOM rendering
-- Confirmation before document deletion
-- Protected database configuration
+Sensitive credentials must never be committed to the repository.
 
-For production deployment, additional measures such as CSRF protection, rate limiting, persistent session storage, HTTPS, and security headers are recommended.
+## NPM Commands
 
-## NPM Scripts
+| Command                 | Description                    |
+| ----------------------- | ------------------------------ |
+| npm install             | Install dependencies           |
+| npm start               | Start application              |
+| npm run dev             | Development mode               |
+| npm run seed:articles   | Seed articles                  |
+| npm run seed:benchmark  | Generate benchmark dataset     |
+| npm run start:benchmark | Start benchmark-enabled server |
+| npm test                | Run automated tests            |
+| npm run test:coverage   | Generate coverage report       |
 
-| Command               | Description                      |
-| --------------------- | -------------------------------- |
-| npm start             | Start the application            |
-| npm run dev           | Start development mode           |
-| npm run seed:articles | Populate the articles collection |
-| npm test              | Run automated tests              |
-| npm run test:coverage | Generate code coverage report    |
+## Homework Objectives
 
-## Homework Requirements
+- [x] Integrate MongoDB Atlas.
+- [x] Implement cursor-based document iteration.
+- [x] Process documents without accumulating the complete result set.
+- [x] Implement aggregation queries.
+- [x] Calculate complex statistical metrics.
+- [x] Demonstrate large dataset processing.
+- [x] Implement streaming exports.
+- [x] Compare array, cursor and aggregation performance.
+- [x] Create Analytics Dashboard.
+- [x] Create Performance Dashboard.
+- [x] Implement automated tests.
+- [x] Document API endpoints and testing instructions.
 
-- [x] Express.js and MongoDB Atlas integration
-- [x] insertOne()
-- [x] insertMany()
-- [x] updateOne()
-- [x] updateMany()
-- [x] replaceOne()
-- [x] deleteOne()
-- [x] deleteMany()
-- [x] find()
-- [x] Field projection
-- [x] REST API documentation
-- [x] Request and response examples
-- [x] Authentication and authorization
-- [x] Administration dashboard
-- [x] Automated tests
+## Conclusion
+
+This project demonstrates practical approaches to efficient MongoDB data processing.
+
+Cursor-based processing reduces application memory requirements when working with large datasets, while aggregation pipelines allow complex statistical calculations to be performed directly inside the database.
+
+The application combines these approaches with streaming exports, interactive dashboards, authentication, authorization and automated testing.
 
 ## Author
 
-**GitHub:** https://github.com/mmf2003/Homework66.git
-
-**Course:** Hillel IT School
-
-**Project:** Homework 66
-
-**Topic:** MongoDB CRUD Operations, Projection and REST API Development
+GitHub: https://github.com/mmf2003/Homework67.git
