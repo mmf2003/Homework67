@@ -74,6 +74,10 @@ router.get("/articles", renderDatabaseArticles);
 
 router.get("/articles/:id", renderDatabaseArticleById);
 
+router.get("/analytics", (req, res) => {
+    return res.render("ejs/databaseAnalytics.ejs");
+});
+
 // CURSOR API
 
 router.get("/api/cursor/articles", streamDatabaseArticles);

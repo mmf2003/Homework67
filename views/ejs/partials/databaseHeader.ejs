@@ -21,6 +21,13 @@
                 MongoDB
             </a>
 
+            <a
+    href="/database/analytics"
+    class="<%= currentPath.split('?')[0] === '/database/analytics' ? 'active' : '' %>"
+>
+    Analytics
+</a>
+
             <% if (currentUser) { %>
 
                 <% if (currentUser.role === "admin") { %>

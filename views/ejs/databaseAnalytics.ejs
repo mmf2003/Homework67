@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <title>MongoDB Analytics | Node Dashboard</title>
+
+        <link rel="icon" href="/favicon.ico" />
+
+        <link rel="stylesheet" href="/css/style.css" />
+        <link rel="stylesheet" href="/css/profile.css" />
+        <link rel="stylesheet" href="/css/databaseAnalytics.css" />
+
+        <script src="/js/databaseAnalytics.js" defer></script>
+    </head>
+
+    <body data-theme="<%= theme %>">
+        <%- include("partials/databaseHeader") %>
+
+        <main class="container analytics-page">
+            <!-- HERO -->
+
+            <section class="analytics-hero">
+                <div>
+                    <span class="analytics-badge">
+                        MongoDB Atlas / Aggregation
+                    </span>
+
+                    <h2>MongoDB Analytics</h2>
+
+                    <p>
+                        Explore article statistics using MongoDB Aggregation
+                        Pipelines and Cursor Streaming.
+                    </p>
+                </div>
+
+                <button
+                    id="refreshAnalytics"
+                    class="analytics-button"
+                    type="button"
+                >
+                    Refresh data
+                </button>
+            </section>
+
+            <!-- FILTERS -->
+
+            <section class="analytics-panel">
+                <h3>Analytics Filters</h3>
+
+                <form id="analyticsFilters">
+                    <div class="analytics-filters">
+                        <label>
+                            Search
+
+                            <input
+                                type="search"
+                                name="search"
+                                placeholder="Search articles..."
+                                maxlength="100"
+                            />
+                        </label>
+
+                        <label>
+                            Category
+
+                            <input
+                                type="text"
+                                name="category"
+                                placeholder="All categories"
+                                maxlength="100"
+                            />
+                        </label>
+
+                        <label>
+                            Author
+
+                            <input
+                                type="text"
+                                name="author"
+                                placeholder="All authors"
+                                maxlength="100"
+                            />
+                        </label>
+
+                        <label>
+                            Top results
+
+                            <select name="limit">
+                                <option value="3">3</option>
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="analytics-actions">
+                        <button type="submit" class="analytics-button">
+                            Apply filters
+                        </button>
+
+                        <button type="reset" class="analytics-button secondary">
+                            Reset filters
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- STATUS -->
+
+            <div
+                id="analyticsStatus"
+                class="analytics-status"
+                role="status"
+                aria-live="polite"
+            >
+                Loading analytics...
+            </div>
+
+            <div
+                id="analyticsError"
+                class="analytics-error"
+                role="alert"
+                hidden
+            ></div>
+
+            <div id="analyticsContent" hidden>
+                <!-- KPI CARDS -->
+
+                <section class="analytics-stats">
+                    <article class="analytics-stat blue">
+                        <span>Total Articles</span>
+                        <strong id="totalArticles">0</strong>
+                        <small>Matching documents</small>
+                    </article>
+
+                    <article class="analytics-stat purple">
+                        <span>Unique Authors</span>
+                        <strong id="uniqueAuthors">0</strong>
+                        <small>Distinct authors</small>
+                    </article>
+
+                    <article class="analytics-stat orange">
+                        <span>Categories</span>
+                        <strong id="uniqueCategories">0</strong>
+                        <small>Distinct categories</small>
+                    </article>
+
+                    <article class="analytics-stat green">
+                        <span>Average Content Length</span>
+                        <strong id="averageContentLength">0</strong>
+                        <small>Unicode code points</small>
+                    </article>
+
+                    <article class="analytics-stat cyan">
+                        <span>Total Content Length</span>
+                        <strong id="totalContentLength">0</strong>
+                        <small>Unicode code points</small>
+                    </article>
+
+                    <article class="analytics-stat pink">
+                        <span>Articles per Author</span>
+                        <strong id="averageArticlesPerAuthor">0</strong>
+                        <small>Average productivity</small>
+                    </article>
+                </section>
+
+                <!-- CHARTS -->
+
+                <section class="analytics-charts">
+                    <article class="analytics-panel">
+                        <div class="analytics-panel-heading">
+                            <div>
+                                <h3>Articles by Category</h3>
+                                <p>Category distribution</p>
+                            </div>
+
+                            <span class="analytics-tag"> $group </span>
+                        </div>
+
+                        <div id="categoriesChart"></div>
+                    </article>
+
+                    <article class="analytics-panel">
+                        <div class="analytics-panel-heading">
+                            <div>
+                                <h3>Top Authors</h3>
+                                <p>Articles published by author</p>
+                            </div>
+
+                            <span class="analytics-tag"> $sort </span>
+                        </div>
+
+                        <div id="authorsChart"></div>
+                    </article>
+                </section>
+
+                <!-- CONTENT STATISTICS -->
+
+                <section class="analytics-panel">
+                    <div class="analytics-panel-heading">
+                        <div>
+                            <h3>Content Statistics</h3>
+                            <p>Text length analysis</p>
+                        </div>
+
+                        <span class="analytics-tag"> $avg / $min / $max </span>
+                    </div>
+
+                    <div class="analytics-content-grid">
+                        <div>
+                            <span>Minimum Content Length</span>
+                            <strong id="minContentLength">0</strong>
+                        </div>
+
+                        <div>
+                            <span>Maximum Content Length</span>
+                            <strong id="maxContentLength">0</strong>
+                        </div>
+
+                        <div>
+                            <span>Average Title Length</span>
+                            <strong id="averageTitleLength">0</strong>
+                        </div>
+
+                        <div>
+                            <span>Average Description Length</span>
+                            <strong id="averageDescriptionLength">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CATEGORY TABLE -->
+
+                <section class="analytics-panel">
+                    <h3>Category Details</h3>
+
+                    <div class="analytics-table-wrapper">
+                        <table class="analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Articles</th>
+                                    <th>Authors</th>
+                                    <th>Total Length</th>
+                                    <th>Average Length</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="categoriesTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- AUTHOR TABLE -->
+
+                <section class="analytics-panel">
+                    <h3>Author Details</h3>
+
+                    <div class="analytics-table-wrapper">
+                        <table class="analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Author</th>
+                                    <th>Articles</th>
+                                    <th>Categories</th>
+                                    <th>Total Length</th>
+                                    <th>Average Length</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="authorsTable"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- EXPORT -->
+
+                <section class="analytics-panel analytics-export">
+                    <div>
+                        <h3>Export Articles</h3>
+
+                        <p>
+                            Download matching articles using MongoDB Cursor
+                            Streaming.
+                        </p>
+
+                        <small> Maximum 100,000 documents per export. </small>
+                    </div>
+
+                    <div class="analytics-actions">
+                        <a
+                            id="exportCsv"
+                            class="analytics-button export-csv"
+                            href="/database/api/cursor/export/csv"
+                        >
+                            Export CSV
+                        </a>
+
+                        <a
+                            id="exportJson"
+                            class="analytics-button secondary"
+                            href="/database/api/cursor/export/json"
+                        >
+                            Export JSON
+                        </a>
+
+                        <a
+                            id="viewAnalyticsApi"
+                            class="analytics-button secondary"
+                            href="/database/api/analytics/dashboard"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            View JSON API
+                        </a>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="analytics-footer">
+                MongoDB Atlas · Aggregation Pipeline · Cursor Streaming
+            </footer>
+        </main>
+    </body>
+</html>

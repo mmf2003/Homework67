@@ -149,4 +149,59 @@ describe("MongoDB Theme Support", () => {
         assert.equal(res.locals.currentPath, originalUrl);
         assert.equal(nextCalled, true);
     });
+
+    it("should redirect back to analytics dashboard", () => {
+        const res = createResponse();
+
+        setTheme(
+            {
+                body: {
+                    theme: "dark",
+                    redirectTo: "/database/analytics",
+                },
+            },
+            res,
+        );
+
+        assert.equal(res.statusCode, 303);
+
+        assert.equal(res.redirectPath, "/database/analytics");
+    });
+
+    it("should preserve analytics filters", () => {
+        const res = createResponse();
+
+        const path = "/database/analytics?category=Backend&limit=10";
+
+        setTheme(
+            {
+                body: {
+                    theme: "light",
+                    redirectTo: path,
+                },
+            },
+            res,
+        );
+
+        assert.equal(res.statusCode, 303);
+        assert.equal(res.redirectPath, path);
+    });
+
+    it("should redirect back to database admin", () => {
+        const res = createResponse();
+
+        setTheme(
+            {
+                body: {
+                    theme: "dark",
+                    redirectTo: "/database/admin",
+                },
+            },
+            res,
+        );
+
+        assert.equal(res.statusCode, 303);
+
+        assert.equal(res.redirectPath, "/database/admin");
+    });
 });

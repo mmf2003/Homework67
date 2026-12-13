@@ -14,7 +14,7 @@ export function setTheme(req, res) {
     });
 
     const allowedPages =
-        /^\/(?:(?:users|articles)(?:\/\d+)?|database\/articles(?:\/\d+)?|auth\/(?:register|login|profile))$/;
+        /^\/(?:(?:users|articles)(?:\/\d+)?|database\/(?:articles(?:\/\d+)?|analytics|admin)|auth\/(?:register|login|profile))$/;
 
     let redirectPath = "/users";
 
