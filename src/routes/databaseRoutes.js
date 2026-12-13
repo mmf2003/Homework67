@@ -23,6 +23,11 @@ import {
 } from "../controllers/articleCursorController.js";
 
 import {
+    exportArticlesCsv,
+    exportArticlesJson,
+} from "../controllers/articleExportController.js";
+
+import {
     requireDatabaseAuth,
     requireDatabaseAdmin,
     requireDatabaseJson,
@@ -66,6 +71,12 @@ router.get("/articles/:id", renderDatabaseArticleById);
 router.get("/api/cursor/articles", streamDatabaseArticles);
 
 router.get("/api/cursor/count", countDatabaseArticles);
+
+// EXPORT API
+
+router.get("/api/cursor/export/csv", exportArticlesCsv);
+
+router.get("/api/cursor/export/json", exportArticlesJson);
 
 // READ API
 
