@@ -18,6 +18,11 @@ import {
 } from "../controllers/articleCrudController.js";
 
 import {
+    streamDatabaseArticles,
+    countDatabaseArticles,
+} from "../controllers/articleCursorController.js";
+
+import {
     requireDatabaseAuth,
     requireDatabaseAdmin,
     requireDatabaseJson,
@@ -28,11 +33,13 @@ import { databaseErrorHandler } from "../middleware/databaseErrorHandler.js";
 const router = Router();
 
 // REDIRECT
+
 router.get("/", (req, res) => {
     res.redirect("/database/articles");
 });
 
 // ADMIN DASHBOARD
+
 router.get("/admin", (req, res) => {
     if (!req.user) {
         return res.redirect("/auth/login");
@@ -49,16 +56,25 @@ router.get("/admin", (req, res) => {
 });
 
 // HTML ROUTES
+
 router.get("/articles", renderDatabaseArticles);
 
 router.get("/articles/:id", renderDatabaseArticleById);
 
+// CURSOR API
+
+router.get("/api/cursor/articles", streamDatabaseArticles);
+
+router.get("/api/cursor/count", countDatabaseArticles);
+
 // READ API
+
 router.get("/api/articles", getDatabaseArticles);
 
 router.get("/api/articles/:id", getDatabaseArticleById);
 
 // CREATE MANY
+
 router.post(
     "/api/articles/bulk",
     requireDatabaseAuth,
@@ -68,6 +84,7 @@ router.post(
 );
 
 // CREATE ONE
+
 router.post(
     "/api/articles",
     requireDatabaseAuth,
@@ -77,6 +94,7 @@ router.post(
 );
 
 // UPDATE MANY
+
 router.patch(
     "/api/articles/bulk",
     requireDatabaseAuth,
@@ -86,6 +104,7 @@ router.patch(
 );
 
 // UPDATE ONE
+
 router.patch(
     "/api/articles/:id",
     requireDatabaseAuth,
@@ -95,6 +114,7 @@ router.patch(
 );
 
 // REPLACE ONE
+
 router.put(
     "/api/articles/:id",
     requireDatabaseAuth,
@@ -104,6 +124,7 @@ router.put(
 );
 
 // DELETE MANY
+
 router.delete(
     "/api/articles/bulk",
     requireDatabaseAuth,
@@ -113,6 +134,7 @@ router.delete(
 );
 
 // DELETE ONE
+
 router.delete(
     "/api/articles/:id",
     requireDatabaseAuth,
@@ -122,6 +144,7 @@ router.delete(
 );
 
 // ERROR HANDLER
+
 router.use(databaseErrorHandler);
 
 export default router;
