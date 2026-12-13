@@ -1,58 +1,201 @@
-import { describe, it, afterEach, mock } from "node:test";
-
+import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-
-import BenchmarkArticle from "../src/models/BenchmarkArticle.js";
 
 import {
     parseBenchmarkQuery,
     benchmarkArray,
     benchmarkCursor,
     benchmarkAggregation,
+    compareBenchmarkResults,
     verifyBenchmarkResults,
+    runArticleBenchmark,
+    runBenchmark,
 } from "../src/services/articleBenchmarkService.js";
 
-afterEach(() => {
-    mock.restoreAll();
-});
+import { ApiError } from "../src/utils/ApiError.js";
+
+// TEST DATA
 
 const documents = [
-    { content: "Hello" },
-    { content: "MongoDB" },
-    { content: "Node.js" },
+    {
+        _id: 1,
+        content: "Hello",
+    },
+    {
+        _id: 2,
+        content: "MongoDB",
+    },
+    {
+        _id: 3,
+        content: "Node.js",
+    },
 ];
 
-const expected = {
-    documentsProcessed: 3,
-    totalContentLength: 19,
-    averageContentLength: 19 / 3,
-};
+// MOCK COLLECTION
 
-function mockQuery() {
-    const query = {};
+function createMockCollection(data = documents) {
+    const state = {
+        limit: null,
+        batchSize: null,
+        sort: null,
+        filter: null,
+        pipeline: null,
+        arrayCalled: false,
+        cursorClosed: false,
+        aggregationClosed: false,
+        aggregationOptions: null,
+    };
 
-    for (const method of ["sort", "limit", "select", "lean", "batchSize"]) {
-        query[method] = mock.fn(() => query);
-    }
+    const collection = {
+        find(filter) {
+            state.filter = filter;
 
-    query.exec = mock.fn(async () => documents);
+            let selectedDocuments = [...data];
 
-    mock.method(BenchmarkArticle, "find", () => query);
+            const cursor = {
+                sort(options) {
+                    state.sort = options;
 
-    return query;
+                    return this;
+                },
+
+                limit(value) {
+                    state.limit = value;
+
+                    selectedDocuments = selectedDocuments.slice(0, value);
+
+                    return this;
+                },
+
+                batchSize(value) {
+                    state.batchSize = value;
+
+                    return this;
+                },
+
+                async toArray() {
+                    state.arrayCalled = true;
+
+                    return selectedDocuments;
+                },
+
+                async close() {
+                    state.cursorClosed = true;
+                },
+
+                async *[Symbol.asyncIterator]() {
+                    for (const document of selectedDocuments) {
+                        yield document;
+                    }
+                },
+            };
+
+            return cursor;
+        },
+
+        aggregate(pipeline, options) {
+            state.pipeline = pipeline;
+
+            state.aggregationOptions = options;
+
+            const limitStage = pipeline.find(
+                (stage) => stage.$limit !== undefined,
+            );
+
+            const selectedDocuments = data.slice(
+                0,
+                limitStage?.$limit ?? data.length,
+            );
+
+            const totalContentLength = selectedDocuments.reduce(
+                (total, document) =>
+                    total + [...(document.content ?? "")].length,
+                0,
+            );
+
+            return {
+                async next() {
+                    if (!selectedDocuments.length) {
+                        return null;
+                    }
+
+                    return {
+                        documentsProcessed: selectedDocuments.length,
+
+                        totalContentLength,
+
+                        averageContentLength:
+                            totalContentLength / selectedDocuments.length,
+                    };
+                },
+
+                async close() {
+                    state.aggregationClosed = true;
+                },
+            };
+        },
+    };
+
+    return {
+        collection,
+        state,
+    };
 }
 
-// VALIDATION TESTS
+// RESULT HELPERS
+
+function createResult(overrides = {}) {
+    return {
+        documentsProcessed: 3,
+        totalContentLength: 19,
+        averageContentLength: 6.333,
+        ...overrides,
+    };
+}
+
+function assertPerformanceMetrics(result) {
+    const fields = [
+        "executionTimeMs",
+        "heapBeforeMb",
+        "heapAfterMb",
+        "heapDeltaMb",
+        "sampledPeakHeapMb",
+        "sampledPeakHeapIncreaseMb",
+        "rssBeforeMb",
+        "rssAfterMb",
+        "rssDeltaMb",
+        "sampledPeakRssMb",
+        "documentsPerSecond",
+        "documentsProcessed",
+        "totalContentLength",
+        "averageContentLength",
+    ];
+
+    for (const field of fields) {
+        assert.ok(
+            Number.isFinite(result[field]),
+            `${field} must be a finite number`,
+        );
+    }
+
+    assert.ok(result.executionTimeMs >= 0);
+
+    assert.ok(result.documentsPerSecond >= 0);
+
+    assert.ok(result.sampledPeakHeapIncreaseMb >= 0);
+}
+
+// QUERY VALIDATION
 
 describe("Benchmark Query Validation", () => {
     it("should return default options", () => {
         assert.deepEqual(parseBenchmarkQuery(), {
             limit: 1000,
-            batchSize: 100,
+            batchSize: 1000,
         });
     });
 
-    it("should parse custom options", () => {
+    it("should parse string parameters", () => {
         assert.deepEqual(
             parseBenchmarkQuery({
                 limit: "10000",
@@ -65,200 +208,711 @@ describe("Benchmark Query Validation", () => {
         );
     });
 
-    for (const value of ["0", "-1", "100001", "abc", "1.5", ["100", "200"]]) {
-        it(`should reject invalid limit ${value}`, () => {
-            assert.throws(() =>
-                parseBenchmarkQuery({
-                    limit: value,
-                }),
+    it("should parse numeric parameters", () => {
+        assert.deepEqual(
+            parseBenchmarkQuery({
+                limit: 5000,
+                batchSize: 100,
+            }),
+            {
+                limit: 5000,
+                batchSize: 100,
+            },
+        );
+    });
+
+    it("should support maximum values", () => {
+        assert.deepEqual(
+            parseBenchmarkQuery({
+                limit: 100000,
+                batchSize: 1000,
+            }),
+            {
+                limit: 100000,
+                batchSize: 1000,
+            },
+        );
+    });
+
+    it("should support minimum values", () => {
+        assert.deepEqual(
+            parseBenchmarkQuery({
+                limit: 1,
+                batchSize: 1,
+            }),
+            {
+                limit: 1,
+                batchSize: 1,
+            },
+        );
+    });
+
+    it("should use default batch size", () => {
+        assert.deepEqual(
+            parseBenchmarkQuery({
+                limit: 10000,
+            }),
+            {
+                limit: 10000,
+                batchSize: 1000,
+            },
+        );
+    });
+
+    it("should use default limit", () => {
+        assert.deepEqual(
+            parseBenchmarkQuery({
+                batchSize: 500,
+            }),
+            {
+                limit: 1000,
+                batchSize: 500,
+            },
+        );
+    });
+
+    const invalidLimits = [
+        0,
+        -1,
+        100001,
+        1.5,
+        "abc",
+        "",
+        null,
+        true,
+        [],
+        {},
+        Infinity,
+        NaN,
+    ];
+
+    for (const value of invalidLimits) {
+        it(`should reject invalid limit: ${String(value)}`, () => {
+            assert.throws(
+                () =>
+                    parseBenchmarkQuery({
+                        limit: value,
+                    }),
+                ApiError,
             );
         });
     }
 
-    for (const value of ["0", "-1", "1001", "abc", "1.5"]) {
-        it(`should reject invalid batchSize ${value}`, () => {
-            assert.throws(() =>
-                parseBenchmarkQuery({
-                    batchSize: value,
-                }),
+    const invalidBatchSizes = [
+        0,
+        -1,
+        1001,
+        2.5,
+        "invalid",
+        "",
+        null,
+        false,
+        [],
+        {},
+        Infinity,
+        NaN,
+    ];
+
+    for (const value of invalidBatchSizes) {
+        it(`should reject invalid batch size: ${String(value)}`, () => {
+            assert.throws(
+                () =>
+                    parseBenchmarkQuery({
+                        batchSize: value,
+                    }),
+                ApiError,
             );
         });
     }
 });
 
-// ARRAY TESTS
+// ARRAY BENCHMARK
 
 describe("Array Benchmark", () => {
-    it("should calculate article statistics", async () => {
-        mockQuery();
+    it("should process all documents", async () => {
+        const { collection } = createMockCollection();
 
-        const result = await benchmarkArray(3);
+        const result = await benchmarkArray(collection, 3);
 
-        assert.deepEqual(result, expected);
+        assert.equal(result.method, "array");
+
+        assert.equal(result.documentsProcessed, 3);
+
+        assert.equal(result.totalContentLength, 19);
+
+        assert.equal(result.averageContentLength, 6.333);
     });
 
-    it("should apply the document limit", async () => {
-        const query = mockQuery();
+    it("should use toArray", async () => {
+        const { collection, state } = createMockCollection();
 
-        await benchmarkArray(3);
+        await benchmarkArray(collection, 3);
 
-        assert.equal(query.limit.mock.calls[0].arguments[0], 3);
+        assert.equal(state.arrayCalled, true);
     });
 
-    it("should handle empty results", async () => {
-        const query = mockQuery();
+    it("should apply document limit", async () => {
+        const { collection, state } = createMockCollection();
 
-        query.exec = async () => [];
+        const result = await benchmarkArray(collection, 2);
 
-        const result = await benchmarkArray(3);
+        assert.equal(state.limit, 2);
 
-        assert.deepEqual(result, {
-            documentsProcessed: 0,
-            totalContentLength: 0,
-            averageContentLength: 0,
-        });
+        assert.equal(result.documentsProcessed, 2);
+
+        assert.equal(result.totalContentLength, 12);
+
+        assert.equal(result.averageContentLength, 6);
+    });
+
+    it("should sort documents by ID", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkArray(collection, 3);
+
+        assert.deepEqual(state.sort, { _id: 1 });
+    });
+
+    it("should handle empty collections", async () => {
+        const { collection } = createMockCollection([]);
+
+        const result = await benchmarkArray(collection, 1000);
+
+        assert.equal(result.documentsProcessed, 0);
+
+        assert.equal(result.totalContentLength, 0);
+
+        assert.equal(result.averageContentLength, 0);
+    });
+
+    it("should return performance metrics", async () => {
+        const { collection } = createMockCollection();
+
+        const result = await benchmarkArray(collection, 3);
+
+        assertPerformanceMetrics(result);
+    });
+
+    it("should handle missing content", async () => {
+        const { collection } = createMockCollection([
+            { _id: 1 },
+            { _id: 2, content: null },
+        ]);
+
+        const result = await benchmarkArray(collection, 2);
+
+        assert.equal(result.documentsProcessed, 2);
+
+        assert.equal(result.totalContentLength, 0);
+    });
+
+    it("should count Unicode code points", async () => {
+        const { collection } = createMockCollection([
+            { _id: 1, content: "A😀B" },
+        ]);
+
+        const result = await benchmarkArray(collection, 1);
+
+        assert.equal(result.totalContentLength, 3);
     });
 });
 
-// CURSOR TESTS
+// CURSOR BENCHMARK
 
 describe("Cursor Benchmark", () => {
-    it("should calculate statistics and close cursor", async () => {
-        const query = mockQuery();
+    it("should process all documents", async () => {
+        const { collection } = createMockCollection();
 
-        const close = mock.fn(async () => {});
+        const result = await benchmarkCursor(collection, 3, 1000);
 
-        query.cursor = () => ({
-            close,
+        assert.equal(result.method, "cursor");
 
-            async *[Symbol.asyncIterator]() {
-                yield* documents;
-            },
-        });
+        assert.equal(result.documentsProcessed, 3);
 
-        const result = await benchmarkCursor(3, 100);
+        assert.equal(result.totalContentLength, 19);
 
-        assert.deepEqual(result, expected);
-
-        assert.equal(close.mock.callCount(), 1);
+        assert.equal(result.averageContentLength, 6.333);
     });
 
     it("should apply batch size", async () => {
-        const query = mockQuery();
+        const { collection, state } = createMockCollection();
 
-        query.cursor = () => ({
-            close: async () => {},
+        await benchmarkCursor(collection, 3, 500);
 
-            async *[Symbol.asyncIterator]() {
-                yield* documents;
-            },
-        });
-
-        await benchmarkCursor(3, 500);
-
-        assert.equal(query.batchSize.mock.calls[0].arguments[0], 500);
+        assert.equal(state.batchSize, 500);
     });
 
-    it("should close cursor after iteration error", async () => {
-        const query = mockQuery();
+    it("should apply document limit", async () => {
+        const { collection, state } = createMockCollection();
 
-        const close = mock.fn(async () => {});
+        const result = await benchmarkCursor(collection, 2, 100);
 
-        query.cursor = () => ({
-            close,
+        assert.equal(state.limit, 2);
 
-            async *[Symbol.asyncIterator]() {
-                yield documents[0];
+        assert.equal(result.documentsProcessed, 2);
 
-                throw new Error("Cursor failed");
+        assert.equal(result.totalContentLength, 12);
+    });
+
+    it("should not use toArray", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkCursor(collection, 3, 100);
+
+        assert.equal(state.arrayCalled, false);
+    });
+
+    it("should close cursor after processing", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkCursor(collection, 3, 100);
+
+        assert.equal(state.cursorClosed, true);
+    });
+
+    it("should close cursor when iteration fails", async () => {
+        let closed = false;
+
+        const collection = {
+            find() {
+                return {
+                    sort() {
+                        return this;
+                    },
+
+                    limit() {
+                        return this;
+                    },
+
+                    batchSize() {
+                        return this;
+                    },
+
+                    async *[Symbol.asyncIterator]() {
+                        yield { content: "Hello" };
+
+                        throw new Error("Cursor iteration failed");
+                    },
+
+                    async close() {
+                        closed = true;
+                    },
+                };
             },
-        });
+        };
 
-        await assert.rejects(() => benchmarkCursor(3, 100), /Cursor failed/);
+        await assert.rejects(
+            () => benchmarkCursor(collection, 10, 100),
+            /Cursor iteration failed/,
+        );
 
-        assert.equal(close.mock.callCount(), 1);
+        assert.equal(closed, true);
+    });
+
+    it("should handle empty collections", async () => {
+        const { collection, state } = createMockCollection([]);
+
+        const result = await benchmarkCursor(collection, 1000, 100);
+
+        assert.equal(result.documentsProcessed, 0);
+
+        assert.equal(result.totalContentLength, 0);
+
+        assert.equal(result.averageContentLength, 0);
+
+        assert.equal(state.cursorClosed, true);
+    });
+
+    it("should return performance metrics", async () => {
+        const { collection } = createMockCollection();
+
+        const result = await benchmarkCursor(collection, 3, 100);
+
+        assertPerformanceMetrics(result);
+    });
+
+    it("should count Unicode code points", async () => {
+        const { collection } = createMockCollection([
+            { _id: 1, content: "A😀B" },
+        ]);
+
+        const result = await benchmarkCursor(collection, 1, 100);
+
+        assert.equal(result.totalContentLength, 3);
     });
 });
 
-// AGGREGATION TESTS
+// AGGREGATION BENCHMARK
 
 describe("Aggregation Benchmark", () => {
-    it("should return aggregation statistics", async () => {
-        const aggregation = {};
+    it("should calculate document statistics", async () => {
+        const { collection } = createMockCollection();
 
-        aggregation.option = () => aggregation;
+        const result = await benchmarkAggregation(collection, 3);
 
-        aggregation.exec = async () => [expected];
+        assert.equal(result.method, "aggregation");
 
-        mock.method(BenchmarkArticle, "aggregate", () => aggregation);
+        assert.equal(result.documentsProcessed, 3);
 
-        const result = await benchmarkAggregation(3);
+        assert.equal(result.totalContentLength, 19);
 
-        assert.deepEqual(result, expected);
+        assert.equal(result.averageContentLength, 6.333);
+    });
 
-        const pipeline = BenchmarkArticle.aggregate.mock.calls[0].arguments[0];
+    it("should use aggregation pipeline", async () => {
+        const { collection, state } = createMockCollection();
 
-        assert.deepEqual(pipeline[1], { $limit: 3 });
+        await benchmarkAggregation(collection, 3);
 
-        assert.ok(pipeline[2].$group);
+        assert.ok(Array.isArray(state.pipeline));
+
+        assert.ok(state.pipeline.length > 0);
+    });
+
+    it("should apply sorting", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        assert.deepEqual(state.pipeline[0], {
+            $sort: {
+                _id: 1,
+            },
+        });
+    });
+
+    it("should apply limit", async () => {
+        const { collection, state } = createMockCollection();
+
+        const result = await benchmarkAggregation(collection, 2);
+
+        assert.ok(state.pipeline.some((stage) => stage.$limit === 2));
+
+        assert.equal(result.documentsProcessed, 2);
+
+        assert.equal(result.totalContentLength, 12);
+    });
+
+    it("should use $strLenCP operator", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        const projection = state.pipeline.find(
+            (stage) => stage.$project?.contentLength,
+        );
+
+        assert.ok(projection.$project.contentLength.$strLenCP);
+    });
+
+    it("should use $group operator", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        assert.ok(state.pipeline.some((stage) => stage.$group));
+    });
+
+    it("should use $sum operator", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        const group = state.pipeline.find((stage) => stage.$group);
+
+        assert.deepEqual(group.$group.documentsProcessed, { $sum: 1 });
+
+        assert.deepEqual(group.$group.totalContentLength, {
+            $sum: "$contentLength",
+        });
+    });
+
+    it("should use $avg operator", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        const group = state.pipeline.find((stage) => stage.$group);
+
+        assert.deepEqual(group.$group.averageContentLength, {
+            $avg: "$contentLength",
+        });
+    });
+
+    it("should enable allowDiskUse", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        assert.equal(state.aggregationOptions.allowDiskUse, true);
+    });
+
+    it("should close aggregation cursor", async () => {
+        const { collection, state } = createMockCollection();
+
+        await benchmarkAggregation(collection, 3);
+
+        assert.equal(state.aggregationClosed, true);
+    });
+
+    it("should close cursor when aggregation fails", async () => {
+        let closed = false;
+
+        const collection = {
+            aggregate() {
+                return {
+                    async next() {
+                        throw new Error("Aggregation failed");
+                    },
+
+                    async close() {
+                        closed = true;
+                    },
+                };
+            },
+        };
+
+        await assert.rejects(
+            () => benchmarkAggregation(collection, 10),
+            /Aggregation failed/,
+        );
+
+        assert.equal(closed, true);
     });
 
     it("should handle empty aggregation results", async () => {
-        const aggregation = {};
+        const { collection, state } = createMockCollection([]);
 
-        aggregation.option = () => aggregation;
+        const result = await benchmarkAggregation(collection, 1000);
 
-        aggregation.exec = async () => [];
+        assert.equal(result.documentsProcessed, 0);
 
-        mock.method(BenchmarkArticle, "aggregate", () => aggregation);
+        assert.equal(result.totalContentLength, 0);
 
-        const result = await benchmarkAggregation(3);
+        assert.equal(result.averageContentLength, 0);
 
-        assert.deepEqual(result, {
-            documentsProcessed: 0,
-            totalContentLength: 0,
-            averageContentLength: 0,
-        });
+        assert.equal(state.aggregationClosed, true);
+    });
+
+    it("should return performance metrics", async () => {
+        const { collection } = createMockCollection();
+
+        const result = await benchmarkAggregation(collection, 3);
+
+        assertPerformanceMetrics(result);
     });
 });
 
-// RESULT COMPARISON TESTS
+// RESULT COMPARISON
 
-describe("Benchmark Result Verification", () => {
-    it("should accept identical results", () => {
+describe("Benchmark Results Comparison", () => {
+    it("should return true for identical results", () => {
         assert.equal(
-            verifyBenchmarkResults([expected, expected, expected]),
+            compareBenchmarkResults([
+                createResult(),
+                createResult(),
+                createResult(),
+            ]),
             true,
         );
     });
 
     it("should detect different document counts", () => {
         assert.equal(
-            verifyBenchmarkResults([
-                expected,
-                {
-                    ...expected,
+            compareBenchmarkResults([
+                createResult(),
+                createResult({
                     documentsProcessed: 2,
-                },
+                }),
+                createResult(),
             ]),
             false,
         );
     });
 
-    it("should detect different content lengths", () => {
+    it("should detect different total content lengths", () => {
+        assert.equal(
+            compareBenchmarkResults([
+                createResult(),
+                createResult({
+                    totalContentLength: 100,
+                }),
+                createResult(),
+            ]),
+            false,
+        );
+    });
+
+    it("should detect different average content lengths", () => {
+        assert.equal(
+            compareBenchmarkResults([
+                createResult(),
+                createResult({
+                    averageContentLength: 10,
+                }),
+                createResult(),
+            ]),
+            false,
+        );
+    });
+
+    it("should support small rounding differences", () => {
+        assert.equal(
+            compareBenchmarkResults([
+                createResult(),
+                createResult({
+                    averageContentLength: 6.3331,
+                }),
+                createResult(),
+            ]),
+            true,
+        );
+    });
+
+    it("should reject empty results", () => {
+        assert.equal(compareBenchmarkResults([]), false);
+    });
+
+    it("should reject incomplete results", () => {
+        assert.equal(
+            compareBenchmarkResults([createResult(), createResult()]),
+            false,
+        );
+    });
+
+    it("should reject undefined results", () => {
+        assert.equal(compareBenchmarkResults(undefined), false);
+    });
+
+    it("should reject null results", () => {
+        assert.equal(compareBenchmarkResults(null), false);
+    });
+
+    it("should reject non-array results", () => {
+        assert.equal(compareBenchmarkResults({}), false);
+    });
+
+    it("should support legacy verifyBenchmarkResults export", () => {
+        assert.equal(verifyBenchmarkResults, compareBenchmarkResults);
+
         assert.equal(
             verifyBenchmarkResults([
-                expected,
-                {
-                    ...expected,
-                    totalContentLength: 20,
-                },
+                createResult(),
+                createResult(),
+                createResult(),
             ]),
-            false,
+            true,
+        );
+    });
+});
+
+// INTEGRATION BETWEEN BENCHMARK METHODS
+
+describe("Benchmark Methods Integration", () => {
+    it("should return matching statistics for all methods", async () => {
+        const { collection } = createMockCollection();
+
+        const array = await benchmarkArray(collection, 3);
+
+        const cursor = await benchmarkCursor(collection, 3, 1000);
+
+        const aggregation = await benchmarkAggregation(collection, 3);
+
+        assert.equal(
+            verifyBenchmarkResults([array, cursor, aggregation]),
+            true,
         );
     });
 
-    it("should reject an empty result list", () => {
-        assert.equal(verifyBenchmarkResults([]), false);
+    it("should return matching results for empty data", async () => {
+        const { collection } = createMockCollection([]);
+
+        const array = await benchmarkArray(collection, 1000);
+
+        const cursor = await benchmarkCursor(collection, 1000, 100);
+
+        const aggregation = await benchmarkAggregation(collection, 1000);
+
+        assert.equal(
+            verifyBenchmarkResults([array, cursor, aggregation]),
+            true,
+        );
+    });
+
+    it("should return matching Unicode statistics", async () => {
+        const { collection } = createMockCollection([
+            { _id: 1, content: "Hello 😀" },
+            { _id: 2, content: "MongoDB 🚀" },
+            { _id: 3, content: "Node.js" },
+        ]);
+
+        const array = await benchmarkArray(collection, 3);
+
+        const cursor = await benchmarkCursor(collection, 3, 100);
+
+        const aggregation = await benchmarkAggregation(collection, 3);
+
+        assert.equal(
+            verifyBenchmarkResults([array, cursor, aggregation]),
+            true,
+        );
+    });
+
+    it("should return matching results for large datasets", async () => {
+        const largeDataset = Array.from({ length: 10000 }, (_, index) => ({
+            _id: index + 1,
+            content: "MongoDB Benchmark",
+        }));
+
+        const { collection } = createMockCollection(largeDataset);
+
+        const array = await benchmarkArray(collection, 10000);
+
+        const cursor = await benchmarkCursor(collection, 10000, 1000);
+
+        const aggregation = await benchmarkAggregation(collection, 10000);
+
+        assert.equal(array.documentsProcessed, 10000);
+
+        assert.equal(cursor.documentsProcessed, 10000);
+
+        assert.equal(aggregation.documentsProcessed, 10000);
+
+        assert.equal(
+            verifyBenchmarkResults([array, cursor, aggregation]),
+            true,
+        );
+    });
+});
+
+// MAIN SERVICE VALIDATION
+
+describe("Main Benchmark Service", () => {
+    it("should export runArticleBenchmark", () => {
+        assert.equal(typeof runArticleBenchmark, "function");
+    });
+
+    it("should support legacy runBenchmark export", () => {
+        assert.equal(runBenchmark, runArticleBenchmark);
+    });
+
+    it("should reject invalid limit before database access", async () => {
+        await assert.rejects(
+            () =>
+                runArticleBenchmark({
+                    limit: 0,
+                }),
+            ApiError,
+        );
+    });
+
+    it("should reject invalid batch size before database access", async () => {
+        await assert.rejects(
+            () =>
+                runArticleBenchmark({
+                    batchSize: 1001,
+                }),
+            ApiError,
+        );
     });
 });

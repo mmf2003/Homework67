@@ -113,6 +113,23 @@ router.get(
     getDatabaseBenchmark,
 );
 
+// PERFORMANCE BENCHMARK PAGE
+
+router.get("/benchmark", (req, res) => {
+    if (!req.user) {
+        return res.redirect("/auth/login");
+    }
+
+    if (req.user.role !== "admin") {
+        return res.status(403).render("ejs/databaseError.ejs", {
+            status: 403,
+            message: "Administrator access required.",
+        });
+    }
+
+    return res.render("ejs/databaseBenchmark.ejs");
+});
+
 // READ API
 
 router.get("/api/articles", getDatabaseArticles);

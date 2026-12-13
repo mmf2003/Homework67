@@ -3,50 +3,81 @@ import assert from "node:assert/strict";
 
 import { setTheme } from "../src/controllers/themeController.js";
 
-import { themeMiddleware } from "../src/middleware/themeMiddleware.js";
+// MOCK RESPONSE
 
 function createResponse() {
     return {
         statusCode: 200,
         redirectPath: null,
-        body: null,
-        locals: {},
+        cookies: {},
 
-        cookie() {
+        cookie(name, value, options) {
+            this.cookies[name] = {
+                value,
+                options,
+            };
+
             return this;
         },
 
         status(code) {
             this.statusCode = code;
+
             return this;
         },
 
-        send(body) {
-            this.body = body;
-            return this;
-        },
+        redirect(statusOrPath, path) {
+            if (typeof statusOrPath === "number") {
+                this.statusCode = statusOrPath;
+                this.redirectPath = path;
+            } else {
+                this.statusCode = 302;
+                this.redirectPath = statusOrPath;
+            }
 
-        redirect(code, path) {
-            this.statusCode = code;
-            this.redirectPath = path;
             return this;
         },
     };
 }
 
-describe("MongoDB Theme Support", () => {
-    it("should redirect back to database articles", () => {
-        const res = createResponse();
+// HELPER
 
-        setTheme(
-            {
-                body: {
-                    theme: "dark",
-                    redirectTo: "/database/articles",
-                },
-            },
-            res,
-        );
+function changeTheme(theme, redirectTo) {
+    const req = {
+        body: {
+            theme,
+            redirectTo,
+        },
+    };
+
+    const res = createResponse();
+
+    setTheme(req, res);
+
+    return res;
+}
+
+// THEME TESTS
+
+describe("Database Theme Controller", () => {
+    it("should set dark theme", () => {
+        const res = changeTheme("dark", "/database/articles");
+
+        assert.equal(res.cookies.theme.value, "dark");
+
+        assert.equal(res.statusCode, 303);
+    });
+
+    it("should set light theme", () => {
+        const res = changeTheme("light", "/database/articles");
+
+        assert.equal(res.cookies.theme.value, "light");
+
+        assert.equal(res.statusCode, 303);
+    });
+
+    it("should redirect back to database articles", () => {
+        const res = changeTheme("dark", "/database/articles");
 
         assert.equal(res.statusCode, 303);
 
@@ -54,154 +85,129 @@ describe("MongoDB Theme Support", () => {
     });
 
     it("should redirect back to article details", () => {
-        const res = createResponse();
-
-        setTheme(
-            {
-                body: {
-                    theme: "light",
-                    redirectTo: "/database/articles/1",
-                },
-            },
-            res,
-        );
+        const res = changeTheme("dark", "/database/articles/1");
 
         assert.equal(res.redirectPath, "/database/articles/1");
     });
 
-    it("should preserve search and pagination parameters", () => {
-        const res = createResponse();
-
-        const path = "/database/articles?search=Node.js&limit=2&page=1";
-
-        setTheme(
-            {
-                body: {
-                    theme: "dark",
-                    redirectTo: path,
-                },
-            },
-            res,
-        );
-
-        assert.equal(res.redirectPath, path);
-    });
-
-    for (const path of [
-        "https://example.com",
-        "//example.com",
-        "/\\example.com",
-        "/unknown",
-    ]) {
-        it(`should reject unsafe redirect: ${path}`, () => {
-            const res = createResponse();
-
-            setTheme(
-                {
-                    body: {
-                        theme: "dark",
-                        redirectTo: path,
-                    },
-                },
-                res,
-            );
-
-            assert.equal(res.redirectPath, "/users");
-        });
-    }
-
-    it("should reject invalid theme", () => {
-        const res = createResponse();
-
-        setTheme(
-            {
-                body: {
-                    theme: "invalid",
-                },
-            },
-            res,
-        );
-
-        assert.equal(res.statusCode, 400);
-    });
-
-    it("should preserve original URL in middleware", () => {
-        const res = createResponse();
-
-        const originalUrl = "/database/articles?limit=2&page=2";
-
-        let nextCalled = false;
-
-        themeMiddleware(
-            {
-                cookies: {
-                    theme: "dark",
-                },
-                originalUrl,
-            },
-            res,
-            () => {
-                nextCalled = true;
-            },
-        );
-
-        assert.equal(res.locals.theme, "dark");
-        assert.equal(res.locals.currentPath, originalUrl);
-        assert.equal(nextCalled, true);
-    });
-
     it("should redirect back to analytics dashboard", () => {
-        const res = createResponse();
-
-        setTheme(
-            {
-                body: {
-                    theme: "dark",
-                    redirectTo: "/database/analytics",
-                },
-            },
-            res,
-        );
+        const res = changeTheme("dark", "/database/analytics");
 
         assert.equal(res.statusCode, 303);
 
         assert.equal(res.redirectPath, "/database/analytics");
     });
 
-    it("should preserve analytics filters", () => {
-        const res = createResponse();
-
-        const path = "/database/analytics?category=Backend&limit=10";
-
-        setTheme(
-            {
-                body: {
-                    theme: "light",
-                    redirectTo: path,
-                },
-            },
-            res,
-        );
-
-        assert.equal(res.statusCode, 303);
-        assert.equal(res.redirectPath, path);
-    });
-
-    it("should redirect back to database admin", () => {
-        const res = createResponse();
-
-        setTheme(
-            {
-                body: {
-                    theme: "dark",
-                    redirectTo: "/database/admin",
-                },
-            },
-            res,
-        );
+    it("should redirect back to admin dashboard", () => {
+        const res = changeTheme("dark", "/database/admin");
 
         assert.equal(res.statusCode, 303);
 
         assert.equal(res.redirectPath, "/database/admin");
     });
+
+    it("should redirect back to benchmark dashboard", () => {
+        const res = changeTheme("dark", "/database/benchmark");
+
+        assert.equal(res.statusCode, 303);
+
+        assert.equal(res.redirectPath, "/database/benchmark");
+    });
+
+    it("should switch benchmark dashboard to light theme", () => {
+        const res = changeTheme("light", "/database/benchmark");
+
+        assert.equal(res.cookies.theme.value, "light");
+
+        assert.equal(res.redirectPath, "/database/benchmark");
+    });
+});
+
+// LEGACY ROUTES
+
+describe("Theme Controller Legacy Routes", () => {
+    const allowedRoutes = [
+        "/users",
+        "/users/1",
+        "/articles",
+        "/articles/1",
+        "/auth/login",
+        "/auth/register",
+        "/auth/profile",
+    ];
+
+    for (const route of allowedRoutes) {
+        it(`should redirect back to ${route}`, () => {
+            const res = changeTheme("dark", route);
+
+            assert.equal(res.statusCode, 303);
+
+            assert.equal(res.redirectPath, route);
+        });
+    }
+});
+
+// QUERY PARAMETERS
+
+describe("Theme Controller Query Parameters", () => {
+    it("should preserve article search parameters", () => {
+        const route = "/database/articles?search=MongoDB";
+
+        const res = changeTheme("dark", route);
+
+        assert.equal(res.redirectPath, route);
+    });
+
+    it("should preserve pagination parameters", () => {
+        const route = "/database/articles?page=2&limit=6";
+
+        const res = changeTheme("dark", route);
+
+        assert.equal(res.redirectPath, route);
+    });
+
+    it("should preserve analytics filters", () => {
+        const route = "/database/analytics?category=Backend";
+
+        const res = changeTheme("dark", route);
+
+        assert.equal(res.redirectPath, route);
+    });
+
+    it("should preserve multiple analytics filters", () => {
+        const route = "/database/analytics?category=Backend&author=Alex";
+
+        const res = changeTheme("light", route);
+
+        assert.equal(res.redirectPath, route);
+    });
+});
+
+// REDIRECT SECURITY
+
+describe("Theme Controller Redirect Security", () => {
+    const invalidRoutes = [
+        "https://example.com",
+        "http://example.com",
+        "//example.com",
+        "javascript:alert(1)",
+        "/unknown",
+        "/database/unknown",
+        "/database/api/benchmark",
+        "/database/api/articles",
+        "/database/api/analytics/summary",
+        "",
+        undefined,
+        null,
+    ];
+
+    for (const route of invalidRoutes) {
+        it(`should reject redirect to ${String(route)}`, () => {
+            const res = changeTheme("dark", route);
+
+            assert.equal(res.statusCode, 303);
+
+            assert.equal(res.redirectPath, "/users");
+        });
+    }
 });

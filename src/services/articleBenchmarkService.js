@@ -1,24 +1,32 @@
-import BenchmarkArticle from "../models/BenchmarkArticle.js";
+import mongoose from "mongoose";
+import { performance } from "node:perf_hooks";
 
 import { ApiError } from "../utils/ApiError.js";
 
-const BYTES_PER_MB = 1024 * 1024;
+const COLLECTION_NAME = "benchmark_articles";
+
+const DEFAULT_LIMIT = 1000;
+const MAX_LIMIT = 100000;
+
+const DEFAULT_BATCH_SIZE = 1000;
+const MAX_BATCH_SIZE = 1000;
+
+const MB = 1024 * 1024;
 
 let benchmarkRunning = false;
 
-// VALIDATION
+// QUERY VALIDATION
 
-function parseInteger(value, fallback, min, max) {
+function parseInteger(value, defaultValue, min, max) {
     if (value === undefined) {
-        return fallback;
+        return defaultValue;
     }
 
-    if (typeof value !== "string" && typeof value !== "number") {
-        throw ApiError.badRequest("Invalid benchmark parameter.");
-    }
-
-    if (!/^\d+$/.test(String(value))) {
-        throw ApiError.badRequest("Benchmark parameters must be integers.");
+    if (
+        !["string", "number"].includes(typeof value) ||
+        !/^\d+$/.test(String(value))
+    ) {
+        throw ApiError.badRequest("Value must be a positive integer.");
     }
 
     const number = Number(value);
@@ -32,236 +40,326 @@ function parseInteger(value, fallback, min, max) {
 
 export function parseBenchmarkQuery(query = {}) {
     return {
-        limit: parseInteger(query.limit, 1000, 1, 100000),
+        limit: parseInteger(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT),
 
-        batchSize: parseInteger(query.batchSize, 100, 1, 1000),
+        batchSize: parseInteger(
+            query.batchSize,
+            DEFAULT_BATCH_SIZE,
+            1,
+            MAX_BATCH_SIZE,
+        ),
     };
 }
 
-// ROUND NUMBERS
+// HELPERS
 
-function round(value) {
-    return Number(value.toFixed(3));
+function round(value, digits = 3) {
+    return Number(value.toFixed(digits));
 }
 
-// MEMORY SNAPSHOT
+function bytesToMb(bytes) {
+    return round(bytes / MB);
+}
 
-function getMemorySnapshot() {
+function getMemoryUsage() {
     const memory = process.memoryUsage();
 
     return {
-        heapUsed: memory.heapUsed / BYTES_PER_MB,
-        rss: memory.rss / BYTES_PER_MB,
+        heap: memory.heapUsed,
+        rss: memory.rss,
     };
 }
 
-// COMMON RESULT
+function collectGarbage() {
+    if (typeof global.gc === "function") {
+        global.gc();
+    }
+}
 
-function createStatistics(count, totalContentLength) {
+function getContentLength(content) {
+    let length = 0;
+
+    for (const character of content ?? "") {
+        length++;
+    }
+
+    return length;
+}
+
+function createStatistics(documentsProcessed, totalContentLength) {
     return {
-        documentsProcessed: count,
+        documentsProcessed,
 
         totalContentLength,
 
-        averageContentLength: count > 0 ? totalContentLength / count : 0,
+        averageContentLength:
+            documentsProcessed > 0
+                ? round(totalContentLength / documentsProcessed)
+                : 0,
     };
 }
 
-// ARRAY BENCHMARK
-
-export async function benchmarkArray(limit) {
-    const articles = await BenchmarkArticle.find()
-        .sort({ id: 1 })
-        .limit(limit)
-        .select({
-            content: 1,
-            _id: 0,
-        })
-        .lean()
-        .exec();
-
-    let totalContentLength = 0;
-
-    for (const article of articles) {
-        totalContentLength += Array.from(article.content).length;
+function getCollection() {
+    if (!mongoose.connection.db) {
+        throw new Error("MongoDB connection is not available.");
     }
 
-    return createStatistics(articles.length, totalContentLength);
-}
-
-// CURSOR BENCHMARK
-
-export async function benchmarkCursor(limit, batchSize) {
-    const cursor = BenchmarkArticle.find()
-        .sort({ id: 1 })
-        .limit(limit)
-        .select({
-            content: 1,
-            _id: 0,
-        })
-        .lean()
-        .batchSize(batchSize)
-        .cursor();
-
-    let count = 0;
-
-    let totalContentLength = 0;
-
-    try {
-        for await (const article of cursor) {
-            count++;
-
-            totalContentLength += Array.from(article.content).length;
-        }
-
-        return createStatistics(count, totalContentLength);
-    } finally {
-        await cursor.close();
-    }
-}
-
-// AGGREGATION BENCHMARK
-
-export async function benchmarkAggregation(limit) {
-    const pipeline = [
-        {
-            $sort: {
-                id: 1,
-            },
-        },
-
-        {
-            $limit: limit,
-        },
-
-        {
-            $group: {
-                _id: null,
-
-                documentsProcessed: {
-                    $sum: 1,
-                },
-
-                totalContentLength: {
-                    $sum: {
-                        $strLenCP: "$content",
-                    },
-                },
-
-                averageContentLength: {
-                    $avg: {
-                        $strLenCP: "$content",
-                    },
-                },
-            },
-        },
-
-        {
-            $project: {
-                _id: 0,
-            },
-        },
-    ];
-
-    const [result] = await BenchmarkArticle.aggregate(pipeline)
-        .option({
-            maxTimeMS: 60000,
-        })
-        .exec();
-
-    return result ?? createStatistics(0, 0);
+    return mongoose.connection.db.collection(COLLECTION_NAME);
 }
 
 // PERFORMANCE MEASUREMENT
 
-async function measure(method, operation) {
-    if (typeof global.gc === "function") {
-        global.gc();
-    }
+async function measurePerformance(method, operation) {
+    collectGarbage();
 
-    const before = getMemorySnapshot();
+    const memoryBefore = getMemoryUsage();
 
-    let peakHeap = before.heapUsed;
-    let peakRss = before.rss;
+    let peakHeap = memoryBefore.heap;
+    let peakRss = memoryBefore.rss;
 
     function sampleMemory() {
-        const memory = getMemorySnapshot();
+        const memory = getMemoryUsage();
 
-        peakHeap = Math.max(peakHeap, memory.heapUsed);
+        peakHeap = Math.max(peakHeap, memory.heap);
 
         peakRss = Math.max(peakRss, memory.rss);
     }
 
-    const timer = setInterval(sampleMemory, 10);
-
     const startedAt = performance.now();
 
-    try {
-        const statistics = await operation();
+    const sampler = setInterval(sampleMemory, 10);
 
-        const duration = performance.now() - startedAt;
+    sampler.unref();
+
+    try {
+        const statistics = await operation(sampleMemory);
+
+        const executionTimeMs = performance.now() - startedAt;
 
         sampleMemory();
 
-        const after = getMemorySnapshot();
+        const memoryAfter = getMemoryUsage();
 
         return {
             method,
 
-            executionTimeMs: round(duration),
+            executionTimeMs: round(executionTimeMs),
 
-            heapBeforeMb: round(before.heapUsed),
+            heapBeforeMb: bytesToMb(memoryBefore.heap),
 
-            heapAfterMb: round(after.heapUsed),
+            heapAfterMb: bytesToMb(memoryAfter.heap),
 
-            heapDeltaMb: round(after.heapUsed - before.heapUsed),
+            heapDeltaMb: bytesToMb(memoryAfter.heap - memoryBefore.heap),
 
-            sampledPeakHeapMb: round(peakHeap),
+            sampledPeakHeapMb: bytesToMb(peakHeap),
 
-            sampledPeakHeapIncreaseMb: round(peakHeap - before.heapUsed),
+            sampledPeakHeapIncreaseMb: bytesToMb(peakHeap - memoryBefore.heap),
 
-            rssBeforeMb: round(before.rss),
+            rssBeforeMb: bytesToMb(memoryBefore.rss),
 
-            rssAfterMb: round(after.rss),
+            rssAfterMb: bytesToMb(memoryAfter.rss),
 
-            rssDeltaMb: round(after.rss - before.rss),
+            rssDeltaMb: bytesToMb(memoryAfter.rss - memoryBefore.rss),
 
-            sampledPeakRssMb: round(peakRss),
+            sampledPeakRssMb: bytesToMb(peakRss),
 
             documentsPerSecond:
-                duration > 0
-                    ? round(statistics.documentsProcessed / (duration / 1000))
+                executionTimeMs > 0
+                    ? round(
+                          statistics.documentsProcessed /
+                              (executionTimeMs / 1000),
+                      )
                     : 0,
 
             ...statistics,
         };
     } finally {
-        clearInterval(timer);
+        clearInterval(sampler);
     }
 }
 
-// VERIFY RESULTS
+// ARRAY BENCHMARK
 
-export function verifyBenchmarkResults(results) {
-    if (results.length === 0) {
-        return false;
-    }
+export async function benchmarkArray(collection, limit) {
+    return measurePerformance(
+        "array",
 
-    const first = results[0];
+        async (sampleMemory) => {
+            const documents = await collection
+                .find({})
+                .sort({ _id: 1 })
+                .limit(limit)
+                .toArray();
 
-    return results.every(
-        (result) =>
-            result.documentsProcessed === first.documentsProcessed &&
-            result.totalContentLength === first.totalContentLength &&
-            Math.abs(result.averageContentLength - first.averageContentLength) <
-                0.000001,
+            sampleMemory();
+
+            let documentsProcessed = 0;
+            let totalContentLength = 0;
+
+            for (const document of documents) {
+                documentsProcessed++;
+
+                totalContentLength += getContentLength(document.content);
+
+                if (documentsProcessed % 100 === 0) {
+                    sampleMemory();
+                }
+            }
+
+            sampleMemory();
+
+            return createStatistics(documentsProcessed, totalContentLength);
+        },
     );
 }
 
-// RUN COMPLETE BENCHMARK
+// CURSOR BENCHMARK
+
+export async function benchmarkCursor(collection, limit, batchSize) {
+    return measurePerformance(
+        "cursor",
+
+        async (sampleMemory) => {
+            const cursor = collection
+                .find({})
+                .sort({ _id: 1 })
+                .limit(limit)
+                .batchSize(batchSize);
+
+            let documentsProcessed = 0;
+            let totalContentLength = 0;
+
+            try {
+                for await (const document of cursor) {
+                    documentsProcessed++;
+
+                    totalContentLength += getContentLength(document.content);
+
+                    if (documentsProcessed % 100 === 0) {
+                        sampleMemory();
+                    }
+                }
+
+                sampleMemory();
+
+                return createStatistics(documentsProcessed, totalContentLength);
+            } finally {
+                await cursor.close();
+            }
+        },
+    );
+}
+
+// AGGREGATION BENCHMARK
+
+export async function benchmarkAggregation(collection, limit) {
+    return measurePerformance(
+        "aggregation",
+
+        async (sampleMemory) => {
+            const pipeline = [
+                {
+                    $sort: {
+                        _id: 1,
+                    },
+                },
+
+                {
+                    $limit: limit,
+                },
+
+                {
+                    $project: {
+                        _id: 0,
+
+                        contentLength: {
+                            $strLenCP: {
+                                $ifNull: ["$content", ""],
+                            },
+                        },
+                    },
+                },
+
+                {
+                    $group: {
+                        _id: null,
+
+                        documentsProcessed: {
+                            $sum: 1,
+                        },
+
+                        totalContentLength: {
+                            $sum: "$contentLength",
+                        },
+
+                        averageContentLength: {
+                            $avg: "$contentLength",
+                        },
+                    },
+                },
+
+                {
+                    $project: {
+                        _id: 0,
+
+                        documentsProcessed: 1,
+
+                        totalContentLength: 1,
+
+                        averageContentLength: 1,
+                    },
+                },
+            ];
+
+            const cursor = collection.aggregate(pipeline, {
+                allowDiskUse: true,
+            });
+
+            try {
+                const result = await cursor.next();
+
+                sampleMemory();
+
+                return {
+                    documentsProcessed: result?.documentsProcessed ?? 0,
+
+                    totalContentLength: result?.totalContentLength ?? 0,
+
+                    averageContentLength: round(
+                        result?.averageContentLength ?? 0,
+                    ),
+                };
+            } finally {
+                await cursor.close();
+            }
+        },
+    );
+}
+
+// RESULTS COMPARISON
+
+export function compareBenchmarkResults(results) {
+    if (!Array.isArray(results) || results.length !== 3) {
+        return false;
+    }
+
+    const baseline = results[0];
+
+    return results.every((result) => {
+        return (
+            result.documentsProcessed === baseline.documentsProcessed &&
+            result.totalContentLength === baseline.totalContentLength &&
+            Math.abs(
+                result.averageContentLength - baseline.averageContentLength,
+            ) < 0.001
+        );
+    });
+}
+
+// MAIN BENCHMARK SERVICE
 
 export async function runArticleBenchmark(query = {}) {
-    const options = parseBenchmarkQuery(query);
+    const { limit, batchSize } = parseBenchmarkQuery(query);
 
     if (benchmarkRunning) {
         throw new ApiError(409, "A benchmark is already running.");
@@ -270,38 +368,48 @@ export async function runArticleBenchmark(query = {}) {
     benchmarkRunning = true;
 
     try {
-        const availableDocuments = await BenchmarkArticle.countDocuments();
+        const collection = getCollection();
 
-        const results = [];
+        const availableDocuments = await collection.countDocuments({});
 
-        results.push(
-            await measure("array", () => benchmarkArray(options.limit)),
+        if (availableDocuments === 0) {
+            throw ApiError.badRequest(
+                "Benchmark collection is empty. " +
+                    "Run npm run seed:benchmark first.",
+            );
+        }
+
+        const effectiveLimit = Math.min(limit, availableDocuments);
+
+        // Execute methods sequentially.
+
+        const arrayResult = await benchmarkArray(collection, effectiveLimit);
+
+        const cursorResult = await benchmarkCursor(
+            collection,
+            effectiveLimit,
+            batchSize,
         );
 
-        results.push(
-            await measure("cursor", () =>
-                benchmarkCursor(options.limit, options.batchSize),
-            ),
+        const aggregationResult = await benchmarkAggregation(
+            collection,
+            effectiveLimit,
         );
 
-        results.push(
-            await measure("aggregation", () =>
-                benchmarkAggregation(options.limit),
-            ),
-        );
+        const results = [arrayResult, cursorResult, aggregationResult];
 
         return {
-            collection: "benchmark_articles",
+            collection: COLLECTION_NAME,
 
-            requestedDocuments: options.limit,
+            requestedDocuments: limit,
 
             availableDocuments,
 
-            batchSize: options.batchSize,
+            batchSize,
 
             garbageCollectionEnabled: typeof global.gc === "function",
 
-            resultsMatch: verifyBenchmarkResults(results),
+            resultsMatch: compareBenchmarkResults(results),
 
             results,
         };
@@ -309,3 +417,9 @@ export async function runArticleBenchmark(query = {}) {
         benchmarkRunning = false;
     }
 }
+
+// BACKWARD COMPATIBILITY EXPORTS
+
+export const runBenchmark = runArticleBenchmark;
+
+export const verifyBenchmarkResults = compareBenchmarkResults;

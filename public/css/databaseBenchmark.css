@@ -1,0 +1,143 @@
+/* BENCHMARK SETTINGS */
+
+.benchmark-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.benchmark-hint {
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* RESULTS */
+
+#benchmarkResults {
+    display: grid;
+    gap: 24px;
+}
+
+.benchmark-optimization {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.benchmark-page .analytics-stat small {
+    font-size: 14px;
+}
+
+.benchmark-page .analytics-stat strong {
+    font-variant-numeric: tabular-nums;
+}
+
+#executionChart,
+#memoryChart,
+#throughputChart {
+    margin-top: 24px;
+}
+
+/* LOADING */
+
+.benchmark-loading {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.benchmark-loading h3 {
+    margin-bottom: 8px;
+}
+
+.benchmark-loading strong {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 28px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.benchmark-spinner {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 4px solid var(--border-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: benchmark-spin 0.9s linear infinite;
+}
+
+@keyframes benchmark-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* BUTTONS */
+
+.benchmark-page button:disabled,
+.benchmark-page select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* HISTORY */
+
+.benchmark-history-button {
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+.benchmark-match {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.benchmark-mismatch {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+body[data-theme="dark"] .benchmark-match {
+    color: #4ade80;
+}
+
+body[data-theme="dark"] .benchmark-mismatch {
+    color: #f87171;
+}
+
+#benchmarkHistory td {
+    white-space: nowrap;
+}
+
+/* STATUS */
+
+.benchmark-warning {
+    border: 1px solid #f59e0b;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .benchmark-optimization {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .benchmark-filters,
+    .benchmark-optimization {
+        grid-template-columns: 1fr;
+    }
+
+    .benchmark-loading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .benchmark-spinner {
+        animation: none;
+    }
+}
